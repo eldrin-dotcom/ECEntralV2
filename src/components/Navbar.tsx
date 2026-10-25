@@ -73,9 +73,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'about' as NavTabId, label: 'About Us', icon: Settings },
   ];
 
-  // Mobile dock displays 4 primary items + Menu button (5 items total)
-  const mobileDockItems = navItems.slice(0, 4);
-
   return (
     <>
       {/* ======================================================================

@@ -1820,113 +1820,43 @@ input {
    ========================================================================== */
 .about-page-container {
   width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   position: relative;
-  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  gap: 2.75rem;
+  padding: 0.5rem 0.5rem 4rem 0;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
 
-/* PC Screen Switcher (About Page Directory) */
-.pc-screen-switcher {
-  position: fixed;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  height: 40px;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: var(--glass-surface);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1.5px solid var(--glass-border);
-  border-top: 2px solid var(--glass-rim-top);
+/* Custom sleek scrollbar matching glass aesthetic */
+.about-page-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.about-page-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.about-page-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
   border-radius: 9999px;
-  padding: 0.2rem 0.5rem;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
-  z-index: 101;
-  user-select: none;
 }
 
-.screen-switch-btn {
-  height: 32px;
-  padding: 0 0.95rem;
-  border-radius: 9999px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-white);
-  opacity: 0.75;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  white-space: nowrap;
+.about-page-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.4);
 }
 
-.screen-switch-btn:hover {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.12);
+[data-theme='light'] .about-page-container::-webkit-scrollbar-thumb {
+  background: rgba(4, 21, 102, 0.22);
 }
 
-.screen-switch-btn.active {
-  background: var(--dock-active);
-  color: #FFFFFF !important;
-  opacity: 1;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-
-.screen-switch-arrow {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.15);
-  color: var(--text-white);
-  transition: all 0.2s ease;
-}
-
-.screen-switch-arrow:hover {
-  transform: scale(1.1);
-  background: rgba(255, 255, 255, 0.25);
-}
-
-[data-theme='light'] .pc-screen-switcher {
-  background: rgba(255, 255, 255, 0.88);
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
-  border-top: 2px solid #FFFFFF;
-  box-shadow: 0 8px 24px rgba(4, 25, 55, 0.16);
-}
-
-[data-theme='light'] .screen-switch-btn {
-  color: #041566 !important;
-  opacity: 0.75;
-}
-
-[data-theme='light'] .screen-switch-btn:hover {
-  opacity: 1;
-  background: rgba(4, 21, 102, 0.08);
-}
-
-[data-theme='light'] .screen-switch-btn.active {
-  background: #041566;
-  color: #FFFFFF !important;
-  opacity: 1;
-  box-shadow: 0 2px 8px rgba(4, 21, 102, 0.35);
-}
-
-[data-theme='light'] .screen-switch-arrow {
-  background: rgba(4, 21, 102, 0.08);
-  color: #041566 !important;
-}
-
-[data-theme='light'] .screen-switch-arrow:hover {
-  background: #041566;
-  color: #FFFFFF !important;
+[data-theme='light'] .about-page-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(4, 21, 102, 0.45);
 }
 
 /* Sections */
@@ -1934,13 +1864,15 @@ input {
   display: flex;
   flex-direction: column;
   width: 100%;
-  flex: 1;
-  justify-content: space-between;
+  flex-shrink: 0;
   animation: fadeIn 0.3s ease-out;
 }
 
-/* Overview Section (Screen 1 in PC) */
+/* Overview Section */
 .about-overview-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
   padding-bottom: 0.5rem;
 }
 
@@ -2060,15 +1992,14 @@ input {
 }
 
 /* ==========================================================================
-   OFFICERS, COMMITTEE & CONTACT (Screen 2 in PC)
+   OFFICERS, COMMITTEE & CONTACT
    ========================================================================== */
 .about-people-section {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 2.25rem;
   width: 100%;
-  flex: 1;
+  flex-shrink: 0;
 }
 
 .about-group-module {
@@ -2299,10 +2230,6 @@ input {
    ABOUT US - MOBILE MODE OVERRIDES (MATCHING MOBILE MODE SCREENSHOT)
    ========================================================================== */
 @media (max-width: 1024px) {
-  .pc-screen-switcher {
-    display: none !important;
-  }
-
   .about-page-container {
     gap: 1.15rem;
     padding-bottom: 0.5rem;

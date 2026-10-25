@@ -3,8 +3,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Mail,
-  ArrowRight,
-  ArrowLeft,
 } from 'lucide-react';
 import { ABOUT_DATA } from '../data/aboutData';
 import type { ThemeMode } from '../types';
@@ -40,9 +38,6 @@ const InstagramIcon = () => (
 );
 
 export const AboutPage: React.FC<AboutPageProps> = () => {
-  // Screen state for PC mode (Screen 1 = Mission/Vision, Screen 2 = Officers/Contact)
-  const [pcScreen, setPcScreen] = useState<1 | 2>(1);
-
   // Responsive screen detection
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.innerWidth <= 1024
@@ -55,21 +50,6 @@ export const AboutPage: React.FC<AboutPageProps> = () => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-
-  // Keyboard navigation between Screen 1 and Screen 2 on PC
-  useEffect(() => {
-    if (isMobile) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
-      if (e.key === 'ArrowRight' && pcScreen === 1) {
-        setPcScreen(2);
-      } else if (e.key === 'ArrowLeft' && pcScreen === 2) {
-        setPcScreen(1);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMobile, pcScreen]);
 
   // Officer Carousel Index
   const [officerIndex, setOfficerIndex] = useState(0);
@@ -119,100 +99,48 @@ export const AboutPage: React.FC<AboutPageProps> = () => {
 
   return (
     <div className="about-page-container">
-      {/* PC Screen Navigation Switcher / Directory */}
-      {!isMobile && (
-        <nav className="pc-screen-switcher" role="tablist" aria-label="About Page Directory">
-          <button
-            type="button"
-            className={`screen-switch-btn ${pcScreen === 1 ? 'active' : ''}`}
-            onClick={() => setPcScreen(1)}
-            aria-selected={pcScreen === 1}
-            role="tab"
-            aria-controls="about-overview-panel"
-            id="tab-about-overview"
-          >
-            <span>Overview</span>
-          </button>
-          <button
-            type="button"
-            className={`screen-switch-btn ${pcScreen === 2 ? 'active' : ''}`}
-            onClick={() => setPcScreen(2)}
-            aria-selected={pcScreen === 2}
-            role="tab"
-            aria-controls="about-people-panel"
-            id="tab-about-people"
-          >
-            <span>Officers & Contact</span>
-          </button>
+      {/* SECTION 1: HERO & MISSION / VISION */}
+      <section
+        className="about-section about-overview-section"
+        aria-label="Organization Overview"
+      >
+        {/* Large Hero Glass Card */}
+        <div className="about-hero-card glass-card">
+          <h1 className="about-org-title">
+            <span className="about-title-line1">{ABOUT_DATA.orgNameLine1}</span>
+            <span className="about-title-highlight">{ABOUT_DATA.orgHighlight}</span>
+            <span className="about-title-line2">{ABOUT_DATA.orgChapter}</span>
+          </h1>
+          <p className="about-motto">{ABOUT_DATA.motto}</p>
+        </div>
 
-          {/* Quick Arrow to Next Screen */}
-          <button
-            type="button"
-            className="screen-switch-arrow"
-            onClick={() => setPcScreen((prev) => (prev === 1 ? 2 : 1))}
-            title={pcScreen === 1 ? 'Go to Officers & Contact' : 'Go to Overview'}
-            aria-label={pcScreen === 1 ? 'Go to Officers & Contact' : 'Go to Overview'}
-          >
-            {pcScreen === 1 ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}
-          </button>
-        </nav>
-      )}
+        {/* Mission & Vision Side-by-Side Cards */}
+        <div className="about-mv-grid">
+          {/* Mission Card */}
+          <article className="about-mv-card glass-card mission-card">
+            <h2 className="about-mv-title">MISSION</h2>
+            <p className="about-mv-text">{ABOUT_DATA.mission}</p>
+          </article>
 
-      {/* ======================================================================
-          SECTION 1: HERO & MISSION / VISION (Screen 1 in PC, Top in Mobile)
-          ====================================================================== */}
-      {(isMobile || pcScreen === 1) && (
-        <section
-          className="about-section about-overview-section"
-          aria-label="Organization Overview"
-          id="about-overview-panel"
-          role={isMobile ? undefined : 'tabpanel'}
-          aria-labelledby={isMobile ? undefined : 'tab-about-overview'}
-        >
-          {/* Large Hero Glass Card */}
-          <div className="about-hero-card glass-card">
-            <h1 className="about-org-title">
-              <span className="about-title-line1">{ABOUT_DATA.orgNameLine1}</span>
-              <span className="about-title-highlight">{ABOUT_DATA.orgHighlight}</span>
-              <span className="about-title-line2">{ABOUT_DATA.orgChapter}</span>
-            </h1>
-            <p className="about-motto">{ABOUT_DATA.motto}</p>
+          {/* Vision Card */}
+          <article className="about-mv-card glass-card vision-card">
+            <h2 className="about-mv-title">VISION</h2>
+            <p className="about-mv-text">{ABOUT_DATA.vision}</p>
+          </article>
+        </div>
+      </section>
+
+      {/* SECTION 2: OFFICERS, COMMITTEE & CONTACT */}
+      <section
+        className="about-section about-people-section"
+        aria-label="Leadership & Contact"
+      >
+        {/* Executive Officers Carousel */}
+        <div className="about-group-module">
+          <div className="about-group-header">
+            <h2 className="about-group-title">EXECUTIVE OFFICERS</h2>
+            <span className="about-group-term">{ABOUT_DATA.officersTerm}</span>
           </div>
-
-          {/* Mission & Vision Side-by-Side Cards */}
-          <div className="about-mv-grid">
-            {/* Mission Card */}
-            <article className="about-mv-card glass-card mission-card">
-              <h2 className="about-mv-title">MISSION</h2>
-              <p className="about-mv-text">{ABOUT_DATA.mission}</p>
-            </article>
-
-            {/* Vision Card */}
-            <article className="about-mv-card glass-card vision-card">
-              <h2 className="about-mv-title">VISION</h2>
-              <p className="about-mv-text">{ABOUT_DATA.vision}</p>
-            </article>
-          </div>
-        </section>
-      )}
-
-      {/* ======================================================================
-          SECTION 2: OFFICERS, COMMITTEE & CONTACT (Screen 2 in PC, Flow in Mobile)
-          ====================================================================== */}
-      {(isMobile || pcScreen === 2) && (
-        <section
-          className="about-section about-people-section"
-          aria-label="Leadership & Contact"
-          id="about-people-panel"
-          role={isMobile ? undefined : 'tabpanel'}
-          aria-labelledby={isMobile ? undefined : 'tab-about-people'}
-        >
-          {/* Executive Officers Carousel */}
-          <div className="about-group-module">
-            <div className="about-group-header">
-              <h2 className="about-group-title">EXECUTIVE OFFICERS</h2>
-              <span className="about-group-term">{ABOUT_DATA.officersTerm}</span>
-            </div>
 
             <div className="about-carousel-container">
               {/* Left Arrow Button */}
@@ -368,7 +296,6 @@ export const AboutPage: React.FC<AboutPageProps> = () => {
             </div>
           </div>
         </section>
-      )}
     </div>
   );
 };

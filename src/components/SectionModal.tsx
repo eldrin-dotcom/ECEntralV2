@@ -5,7 +5,6 @@ import {
   Eye,
   Users,
   HeartHandshake,
-  Settings,
   Download,
   ShieldCheck,
   FileText,
@@ -17,7 +16,7 @@ interface SectionModalProps {
   selectedAnnouncement: Announcement | null;
   selectedFeature: FeatureItem | null;
   onClose: () => void;
-  onOpenAdmin: () => void;
+  onOpenAdmin?: () => void;
 }
 
 export const SectionModal: React.FC<SectionModalProps> = ({
@@ -25,7 +24,6 @@ export const SectionModal: React.FC<SectionModalProps> = ({
   selectedAnnouncement,
   selectedFeature,
   onClose,
-  onOpenAdmin,
 }) => {
   const isOpen =
     Boolean(activeSection && activeSection !== 'home' && activeSection !== 'about') ||
