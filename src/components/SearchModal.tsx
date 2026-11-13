@@ -1,6 +1,16 @@
 import React from 'react';
-import { X, Search, Tag } from 'lucide-react';
-import type { Announcement, FeatureItem } from '../types';
+import { X, Search, Tag, BookOpen, Eye, Users, FileText } from 'lucide-react';
+import type {
+  Announcement,
+  FeatureItem,
+  LessonItem,
+  TransparencyReportItem,
+  EceShareItem,
+  NavTabId,
+} from '../types';
+import { INITIAL_LESSONS } from '../data/libraryData';
+import { INITIAL_TRANSPARENCY_REPORTS } from '../data/transparencyData';
+import { INITIAL_ECE_SHARE_ITEMS } from '../data/eceShareData';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -11,6 +21,10 @@ interface SearchModalProps {
   features: FeatureItem[];
   onSelectAnnouncement: (ann: Announcement) => void;
   onSelectFeature: (feat: FeatureItem) => void;
+  onSelectLesson?: (lesson: LessonItem) => void;
+  onSelectReport?: (report: TransparencyReportItem) => void;
+  onSelectItem?: (item: EceShareItem) => void;
+  onNavigateTab?: (tab: NavTabId) => void;
 }
 
 export const SearchModal: React.FC<SearchModalProps> = ({
@@ -22,6 +36,10 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   features,
   onSelectAnnouncement,
   onSelectFeature,
+  onSelectLesson,
+  onSelectReport,
+  onSelectItem,
+  onNavigateTab,
 }) => {
   if (!isOpen) return null;
 
@@ -41,19 +59,52 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       (f.category && f.category.toLowerCase().includes(query))
   );
 
-  const totalResults = filteredAnnouncements.length + filteredFeatures.length;
+  const filteredLessons = INITIAL_LESSONS.filter(
+    (l) =>
+      l.title.toLowerCase().includes(query) ||
+      l.subjectCode.toLowerCase().includes(query) ||
+      l.subjectName.toLowerCase().includes(query) ||
+      (l.description && l.description.toLowerCase().includes(query))
+  );
+
+  const filteredReports = INITIAL_TRANSPARENCY_REPORTS.filter(
+    (r) =>
+      r.title.toLowerCase().includes(query) ||
+      r.summary.toLowerCase().includes(query) ||
+      r.period.toLowerCase().includes(query)
+  );
+
+  const filteredShareItems = INITIAL_ECE_SHARE_ITEMS.filter(
+    (i) =>
+      i.name.toLowerCase().includes(query) ||
+      i.code.toLowerCase().includes(query) ||
+      i.category.toLowerCase().includes(query)
+  );
+
+  const totalResults =
+    filteredAnnouncements.length +
+    filteredFeatures.length +
+    filteredLessons.length +
+    filteredReports.length +
+    filteredShareItems.length;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 640 }}>
+      <div
+        className="modal-card search-modal-box"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="search-modal-heading"
+      >
         {/* Header Search Field */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderBottom: '1px solid var(--glass-border)', paddingBottom: '1rem' }}>
-          <Search size={22} style={{ color: 'var(--accent)' }} />
+        <div className="search-modal-header">
+          <Search size={22} className="search-icon-active" />
           <input
+            id="search-modal-heading"
             type="text"
-            className="search-input"
-            style={{ fontSize: '1.1rem', flex: 1 }}
-            placeholder="Type to search announcements, features, topics..."
+            className="search-input modal-search-input"
+            placeholder="Search across all modules, lessons, reports & inventory..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             autoFocus
@@ -64,45 +115,107 @@ export const SearchModal: React.FC<SearchModalProps> = ({
         </div>
 
         {/* Results Body */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxHeight: '60vh', overflowY: 'auto' }}>
+        <div className="search-modal-results">
           {query && (
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Found {totalResults} result{totalResults === 1 ? '' : 's'} for &ldquo;{searchQuery}&rdquo;
+            <div className="search-result-count">
+              Found {totalResults} result{totalResults === 1 ? '' : 's'} across ECentral for &ldquo;{searchQuery}&rdquo;
+            </div>
+          )}
+
+          {/* E-Library Lessons */}
+          {filteredLessons.length > 0 && (
+            <div className="search-result-category">
+              <span className="category-title">
+                <BookOpen size={15} /> E-Library Lessons ({filteredLessons.length})
+              </span>
+              {filteredLessons.slice(0, 4).map((lesson) => (
+                <div
+                  key={lesson.id}
+                  className="search-result-row glass-card"
+                  onClick={() => {
+                    onNavigateTab?.('library');
+                    onSelectLesson?.(lesson);
+                    onClose();
+                  }}
+                >
+                  <div className="result-meta">
+                    {lesson.subjectCode} • {lesson.subjectName} (Lesson #{lesson.lessonNumber})
+                  </div>
+                  <div className="result-title">{lesson.title}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* ECE-Share Inventory */}
+          {filteredShareItems.length > 0 && (
+            <div className="search-result-category">
+              <span className="category-title">
+                <Users size={15} /> ECE-Share Equipment ({filteredShareItems.length})
+              </span>
+              {filteredShareItems.slice(0, 4).map((item) => (
+                <div
+                  key={item.id}
+                  className="search-result-row glass-card"
+                  onClick={() => {
+                    onNavigateTab?.('ece-share');
+                    onSelectItem?.(item);
+                    onClose();
+                  }}
+                >
+                  <div className="result-meta">
+                    {item.category} • {item.code} • Status: {item.status.toUpperCase()}
+                  </div>
+                  <div className="result-title">{item.name}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Transparency Reports */}
+          {filteredReports.length > 0 && (
+            <div className="search-result-category">
+              <span className="category-title">
+                <Eye size={15} /> Transparency Reports ({filteredReports.length})
+              </span>
+              {filteredReports.slice(0, 4).map((rep) => (
+                <div
+                  key={rep.id}
+                  className="search-result-row glass-card"
+                  onClick={() => {
+                    onNavigateTab?.('transparence');
+                    onSelectReport?.(rep);
+                    onClose();
+                  }}
+                >
+                  <div className="result-meta">
+                    {rep.type === 'financial' ? 'Financial Audit' : 'Accomplishment'} • {rep.period}
+                  </div>
+                  <div className="result-title">{rep.title}</div>
+                </div>
+              ))}
             </div>
           )}
 
           {/* Announcements Results */}
           {filteredAnnouncements.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 800, letterSpacing: '0.08em', color: 'var(--text-cyan)', textTransform: 'uppercase' }}>
-                Announcements ({filteredAnnouncements.length})
+            <div className="search-result-category">
+              <span className="category-title">
+                <Tag size={15} /> Announcements ({filteredAnnouncements.length})
               </span>
-              {filteredAnnouncements.map((ann) => (
+              {filteredAnnouncements.slice(0, 3).map((ann) => (
                 <div
                   key={ann.id}
+                  className="search-result-row glass-card"
                   onClick={() => {
                     onSelectAnnouncement(ann);
                     onClose();
                   }}
-                  style={{
-                    padding: '0.85rem 1.15rem',
-                    borderRadius: '14px',
-                    background: 'rgba(255, 255, 255, 0.06)',
-                    border: '1px solid var(--glass-border)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.25rem',
-                    transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--glass-bg-hover)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)')}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                    <Tag size={12} /> {ann.category || 'General'} • {ann.date}
+                  <div className="result-meta">
+                    {ann.category || 'General'} • {ann.date}
                   </div>
-                  <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>{ann.title}</div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{ann.content}</div>
+                  <div className="result-title">{ann.title}</div>
                 </div>
               ))}
             </div>
@@ -110,44 +223,29 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
           {/* Features Results */}
           {filteredFeatures.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              <span style={{ fontSize: '0.8rem', fontWeight: 800, letterSpacing: '0.08em', color: 'var(--text-cyan)', textTransform: 'uppercase' }}>
-                Features ({filteredFeatures.length})
+            <div className="search-result-category">
+              <span className="category-title">
+                <FileText size={15} /> Features ({filteredFeatures.length})
               </span>
-              {filteredFeatures.map((feat) => (
+              {filteredFeatures.slice(0, 3).map((feat) => (
                 <div
                   key={feat.id}
+                  className="search-result-row glass-card"
                   onClick={() => {
                     onSelectFeature(feat);
                     onClose();
                   }}
-                  style={{
-                    padding: '0.85rem 1.15rem',
-                    borderRadius: '14px',
-                    background: 'rgba(255, 255, 255, 0.06)',
-                    border: '1px solid var(--glass-border)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.25rem',
-                    transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--glass-bg-hover)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)')}
                 >
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                    {feat.category || 'Feature'}
-                  </div>
-                  <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#FFFFFF' }}>{feat.title}</div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{feat.content}</div>
+                  <div className="result-meta">{feat.category || 'Feature'}</div>
+                  <div className="result-title">{feat.title}</div>
                 </div>
               ))}
             </div>
           )}
 
           {totalResults === 0 && (
-            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-muted)' }}>
-              No matches found for &ldquo;{searchQuery}&rdquo;. Try searching for &ldquo;Board Exam&rdquo;, &ldquo;Assembly&rdquo;, or &ldquo;Circuit&rdquo;.
+            <div className="search-empty-notice glass-card">
+              No matches found for &ldquo;{searchQuery}&rdquo;. Try searching for &ldquo;Electronics&rdquo;, &ldquo;Calculus&rdquo;, &ldquo;Arduino&rdquo;, or &ldquo;Audit&rdquo;.
             </div>
           )}
         </div>

@@ -1,1 +1,135 @@
-/* App styles managed via index.css design system */
+/* ==========================================================================
+   ECENTRAL 2.0 - GLOBAL LAYOUT & SCROLL ARCHITECTURE
+   Enables seamless smooth scrolling across all pages (Home, Library,
+   TransparEnCE, ECE-Share, Safe SpaECE, About Us) without viewport lock.
+   ========================================================================== */
+
+html,
+body {
+  width: 100% !important;
+  min-height: 100% !important;
+  height: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-theme='light'] html,
+[data-theme='light'] body {
+  scrollbar-color: rgba(4, 21, 102, 0.25) transparent;
+}
+
+#root {
+  width: 100% !important;
+  min-height: 100vh !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* App layout container */
+.app-layout {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 100vh !important;
+  height: auto !important;
+  max-height: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
+}
+
+/* Main content flow - accommodates left dock (6.5rem) and full natural scroll */
+.main-content {
+  flex: 1 0 auto !important;
+  width: 100% !important;
+  max-width: 1280px !important;
+  min-height: 100vh !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 auto !important;
+  padding: 0.65rem 3.5rem 5rem 6.5rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  position: relative !important;
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
+}
+
+/* Home tab layout: fits 1080p nicely with space-between, but allows natural scroll on smaller viewports */
+.home-layout-wrapper {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  width: 100%;
+  min-height: calc(100vh - 5.5rem);
+  gap: 1.25rem;
+}
+
+@media (max-height: 780px) {
+  .home-layout-wrapper {
+    min-height: unset;
+    gap: 1.5rem;
+    padding-bottom: 2rem;
+  }
+}
+
+/* All other pages: full natural flow and smooth scrolling */
+.library-page-container,
+.transparency-page-container,
+.ece-share-page-container,
+.safe-space-page-container,
+.about-page-container {
+  width: 100% !important;
+  flex: 1 0 auto !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding-bottom: 5rem !important;
+}
+
+/* Global sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(79, 195, 247, 0.55);
+}
+
+[data-theme='light'] ::-webkit-scrollbar-track {
+  background: rgba(4, 21, 102, 0.05);
+}
+
+[data-theme='light'] ::-webkit-scrollbar-thumb {
+  background: rgba(4, 21, 102, 0.22);
+}
+
+[data-theme='light'] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(2, 136, 209, 0.55);
+}
+
+/* Mobile & Tablet adjustments */
+@media (max-width: 1024px) {
+  .main-content {
+    padding: 0.85rem 1.15rem calc(6.5rem + env(safe-area-inset-bottom)) 1.15rem !important;
+  }
+}
