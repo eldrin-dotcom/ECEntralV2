@@ -515,11 +515,17 @@ const SubjectScrollRow: React.FC<{
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scrollLeft = () => {
-    scrollRef.current?.scrollBy({ left: -320, behavior: 'smooth' });
+    const el = scrollRef.current;
+    if (!el) return;
+    const step = Math.max(200, Math.min(320, Math.round(el.clientWidth * 0.78)));
+    el.scrollBy({ left: -step, behavior: 'smooth' });
   };
 
   const scrollRight = () => {
-    scrollRef.current?.scrollBy({ left: 320, behavior: 'smooth' });
+    const el = scrollRef.current;
+    if (!el) return;
+    const step = Math.max(200, Math.min(320, Math.round(el.clientWidth * 0.78)));
+    el.scrollBy({ left: step, behavior: 'smooth' });
   };
 
   return (

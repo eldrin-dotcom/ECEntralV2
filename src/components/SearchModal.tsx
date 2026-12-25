@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { X, Search, Tag, BookOpen, Eye, Users, FileText } from 'lucide-react';
 import type {
   Announcement,
@@ -45,6 +45,49 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   onSelectItem,
   onNavigateTab,
 }) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Track live mobile visualViewport (shrinks above on-screen keyboard on iOS & Android)
+  const [vvBounds, setVvBounds] = useState<{ height: number; offsetTop: number } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const updateViewport = () => {
+      if (window.innerWidth > 1024) {
+        setVvBounds(null);
+        return;
+      }
+      const vv = window.visualViewport;
+      if (vv) {
+        setVvBounds({
+          height: Math.round(vv.height),
+          offsetTop: Math.max(0, Math.round(vv.offsetTop)),
+        });
+      } else {
+        setVvBounds({
+          height: window.innerHeight,
+          offsetTop: 0,
+        });
+      }
+    };
+
+    updateViewport();
+    const vv = window.visualViewport;
+    vv?.addEventListener('resize', updateViewport);
+    vv?.addEventListener('scroll', updateViewport);
+    window.addEventListener('resize', updateViewport);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      vv?.removeEventListener('resize', updateViewport);
+      vv?.removeEventListener('scroll', updateViewport);
+      window.removeEventListener('resize', updateViewport);
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const query = searchQuery.trim().toLowerCase();
@@ -140,27 +183,68 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     filteredReports.length +
     filteredShareItems.length;
 
+  const overlayStyle: React.CSSProperties | undefined = vvBounds
+    ? {
+        top: `${vvBounds.offsetTop}px`,
+        height: `${vvBounds.height}px`,
+        bottom: 'auto',
+      }
+    : undefined;
+
+  const boxStyle: React.CSSProperties | undefined = vvBounds
+    ? {
+        maxHeight: `${Math.max(220, vvBounds.height - 20)}px`,
+      }
+    : undefined;
+
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div
+      className="modal-overlay search-modal-overlay"
+      style={overlayStyle}
+      onClick={onClose}
+    >
       <div
         className="modal-card search-modal-box"
+        style={boxStyle}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby="search-modal-heading"
       >
-        {/* Header Search Field */}
+        {/* Header Search Field (Pinned at Top like Google Search) */}
         <div className="search-modal-header">
-          <Search size={22} className="search-icon-active" />
+          <Search size={20} className="search-icon-active" />
           <input
+            ref={inputRef}
             id="search-modal-heading"
-            type="text"
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
             className="search-input modal-search-input"
-            placeholder="Search across all modules, lessons, reports & inventory..."
+            placeholder="Search lessons, reports, equipment..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                inputRef.current?.blur();
+              }
+            }}
             autoFocus
           />
+          {searchQuery.trim() && (
+            <button
+              type="button"
+              className="search-clear-query-btn"
+              onClick={() => {
+                onSearchChange('');
+                inputRef.current?.focus();
+              }}
+              aria-label="Clear search"
+              title="Clear"
+            >
+              <X size={16} />
+            </button>
+          )}
           <kbd className="search-kbd-hint" aria-hidden="true">ESC</kbd>
           <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close">
             <X size={20} />

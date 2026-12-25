@@ -6445,28 +6445,77 @@ input {
     display: inline-flex;
   }
 
-  /* Keep full multi-subject E-Library browsable on iPads & Tablets */
+  /* Keep horizontal per-folder Drive carousels active on Tablets & Mobile */
   .library-desktop-view {
     display: flex;
+    width: 100%;
+    min-width: 0;
   }
 
   .library-mobile-view {
     display: none;
   }
 
-  .library-year-tab {
-    padding: 0.65rem 1.15rem;
-    font-size: 0.82rem;
-    min-height: 44px;
+  .library-semester-group,
+  .semester-subject-rows,
+  .desktop-subject-block {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .desktop-subject-block {
-    padding: 1.25rem;
+    padding: 1.15rem 1.25rem;
     border-radius: 22px;
+    overflow: hidden;
   }
 
-  .lesson-cards-row {
-    gap: 0.85rem;
+  .subject-block-header {
+    gap: 0.65rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .subject-heading {
+    min-width: 0;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+
+  .subject-scroll-controls {
+    flex-shrink: 0;
+  }
+
+  .subject-arrow-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .desktop-cards-track {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    gap: 0.9rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    scroll-snap-type: x proximity;
+    padding-bottom: 0.65rem;
+  }
+
+  .desktop-lesson-card {
+    flex: 0 0 212px;
+    min-width: 212px;
+    max-width: 212px;
+    scroll-snap-align: start;
+  }
+
+  .year-tab-btn {
+    padding: 0.65rem 1.15rem;
+    font-size: 0.82rem;
+    min-height: 44px;
   }
 
   /* Centered Bottom Sheet on Tablets instead of Full Edge-to-Edge */
@@ -6574,14 +6623,101 @@ input {
     line-height: 1.34;
   }
 
-  /* Mobile E-Library: 2x2 Year Grid + Touch Switcher + Reader */
+  /* Mobile E-Library: Horizontal Per-Folder Drive Scroll + 2x2 Year Grid */
   .library-desktop-view {
-    display: none;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    gap: 1.35rem;
   }
 
   .library-mobile-view {
-    display: flex;
+    display: none;
+  }
+
+  .library-semester-group,
+  .semester-subject-rows,
+  .desktop-subject-block {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .semester-divider-pill {
+    font-size: 0.95rem;
+    letter-spacing: 0.16em;
+    margin-bottom: 0.65rem;
+  }
+
+  .semester-subject-rows {
     gap: 1rem;
+  }
+
+  .desktop-subject-block {
+    padding: 0.95rem 0.9rem 0.85rem 0.9rem;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+
+  .subject-block-header {
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    align-items: center;
+  }
+
+  .subject-heading {
+    font-size: 0.9rem;
+    line-height: 1.3;
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .subject-scroll-controls {
+    flex-shrink: 0;
+    gap: 0.35rem;
+  }
+
+  .subject-arrow-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .desktop-cards-track {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    gap: 0.75rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    scroll-snap-type: x proximity;
+    padding-bottom: 0.55rem;
+  }
+
+  .desktop-lesson-card {
+    flex: 0 0 185px;
+    min-width: 185px;
+    max-width: 185px;
+    padding: 0.7rem;
+    border-radius: 16px;
+    gap: 0.5rem;
+    scroll-snap-align: start;
+  }
+
+  .desktop-lesson-card .lesson-thumbnail-box {
+    height: 98px;
+    border-radius: 12px;
+  }
+
+  .desktop-lesson-card .lesson-number {
+    font-size: 0.8rem;
+  }
+
+  .desktop-lesson-card .lesson-title {
+    font-size: 0.76rem;
   }
 
   .library-page-container,
@@ -6621,7 +6757,7 @@ input {
     overflow: visible;
   }
 
-  .library-year-tab {
+  .year-tab-btn {
     padding: 0.6rem 0.5rem;
     font-size: 0.76rem;
     letter-spacing: 0.08em;
@@ -7112,5 +7248,153 @@ input {
   .trp-filter-btn {
     font-size: 0.72rem;
     padding: 0.45rem 0.25rem;
+  }
+
+  .desktop-lesson-card {
+    flex: 0 0 168px;
+    min-width: 168px;
+    max-width: 168px;
+  }
+}
+
+/* ==========================================================================
+   GOOGLE-STYLE TOP-ANCHORED MOBILE & TABLET SEARCH (Keyboard-Safe)
+   - Pins SearchModal to the top of the visualViewport above the mobile
+     keyboard so search results stay immediately visible and scrollable.
+   - Desktop (> 1024px) remains untouched.
+   ========================================================================== */
+.search-clear-query-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.search-clear-query-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+}
+
+[data-theme='light'] .search-clear-query-btn {
+  background: rgba(4, 21, 102, 0.1);
+  color: #041566;
+}
+
+/* Hide browser native search cancel icon so our styled Clear button is clean */
+.modal-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+[data-theme='light'] .search-modal-box .result-title {
+  color: #041566;
+}
+
+[data-theme='light'] .search-modal-box .search-result-row {
+  background: rgba(4, 21, 102, 0.04);
+  border-color: rgba(4, 21, 102, 0.12);
+}
+
+[data-theme='light'] .search-modal-box .search-result-row:hover {
+  background: rgba(2, 136, 209, 0.12);
+  border-color: #0288D1;
+}
+
+@media (max-width: 1024px) {
+  .modal-overlay.search-modal-overlay {
+    align-items: flex-start !important;
+    justify-content: center;
+    padding: max(0.6rem, env(safe-area-inset-top)) 0.75rem 0.6rem 0.75rem !important;
+    background: rgba(2, 9, 36, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .search-modal-overlay .search-modal-box {
+    width: 100%;
+    max-width: 640px;
+    max-height: calc(100vh - 1.2rem);
+    max-height: calc(100dvh - 1.2rem);
+    padding: 0.85rem 0.95rem 0.65rem 0.95rem;
+    border-radius: 20px;
+    gap: 0.45rem;
+    background: rgba(6, 22, 78, 0.97) !important;
+    border: 1.5px solid rgba(130, 205, 255, 0.34);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+
+  [data-theme='light'] .search-modal-overlay .search-modal-box {
+    background: rgba(255, 255, 255, 0.98) !important;
+    border: 1.5px solid rgba(4, 21, 102, 0.16);
+    box-shadow: 0 18px 48px rgba(4, 25, 55, 0.28);
+  }
+
+  .search-modal-overlay .search-modal-header {
+    flex-shrink: 0;
+    gap: 0.55rem;
+    padding-bottom: 0.7rem;
+    min-width: 0;
+  }
+
+  .search-modal-overlay .search-icon-active {
+    flex-shrink: 0;
+  }
+
+  .search-modal-overlay .modal-search-input {
+    font-size: 16px;
+    min-height: 40px;
+    min-width: 0;
+    padding: 0.25rem 0;
+  }
+
+  .search-modal-overlay .modal-close-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .search-modal-overlay .search-modal-results {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 0.45rem 0 0.65rem 0;
+    gap: 0.95rem;
+  }
+
+  .search-modal-overlay .search-result-row {
+    min-height: 50px;
+    padding: 0.7rem 0.85rem;
+    border-radius: 12px;
+  }
+
+  .search-modal-overlay .search-result-row:hover {
+    transform: none;
+  }
+
+  .search-modal-overlay .search-empty-notice {
+    padding: 1.5rem 0.9rem;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .modal-overlay.search-modal-overlay {
+    padding: max(0.45rem, env(safe-area-inset-top)) 0.5rem 0.45rem 0.5rem !important;
+  }
+
+  .search-modal-overlay .search-modal-box {
+    border-radius: 18px;
+    padding: 0.75rem 0.8rem 0.55rem 0.8rem;
   }
 }
