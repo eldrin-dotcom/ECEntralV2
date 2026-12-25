@@ -13,17 +13,23 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body style="background-color: #041566; color: #ffffff;">
-    <div id="root"></div>
+    <div id="root">
+      <div id="ecentral-boot-loader" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,-apple-system,sans-serif;color:#cfe4ff;background:#041566;">
+        <img src="/JIECEPGraduationCapLogo.png" alt="ECentral" width="64" height="35" style="opacity:0.92;" />
+        <span style="font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;opacity:0.85;">Loading ECentral...</span>
+      </div>
+    </div>
     <script>
       (function () {
         var errors = [];
+        var retried = false;
         function esc(s) {
           return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }
         function showBootDiagnostic(reason) {
           if (window.__ECENTRAL_MOUNTED__) return;
           var root = document.getElementById('root');
-          if (!root || root.childNodes.length > 0) return;
+          if (!root) return;
           var msg = reason || errors.join('\n') || 'App script did not finish loading.';
           root.innerHTML =
             '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,sans-serif;color:#fff;background:#041566;">' +
@@ -44,10 +50,31 @@
           if (e && e.target && e.target !== window) {
             var tag = e.target.tagName || '';
             var url = e.target.src || e.target.href || '';
-            if (tag === 'SCRIPT') {
-              var sErr = 'Failed to load script: ' + url;
-              errors.push(sErr);
-              showBootDiagnostic(sErr);
+            if (tag === 'SCRIPT' && url) {
+              if (!retried) {
+                retried = true;
+                setTimeout(function () {
+                  if (window.__ECENTRAL_MOUNTED__) return;
+                  var s = document.createElement('script');
+                  s.type = 'module';
+                  s.src = url + (url.indexOf('?') === -1 ? '?retry=1' : '&retry=1');
+                  document.head.appendChild(s);
+                }, 900);
+                return;
+              }
+              var baseErr = 'Failed to load script: ' + url;
+              errors.push(baseErr);
+              if (typeof fetch === 'function') {
+                fetch(url)
+                  .then(function (r) {
+                    showBootDiagnostic(baseErr + '\nFetch check: HTTP ' + r.status + ' (' + (r.headers.get('content-type') || 'unknown') + ')');
+                  })
+                  .catch(function (fe) {
+                    showBootDiagnostic(baseErr + '\nNetwork/Fetch error: ' + String(fe));
+                  });
+              } else {
+                showBootDiagnostic(baseErr);
+              }
             }
             return;
           }
@@ -83,7 +110,7 @@
           } else {
             showBootDiagnostic('Timed out waiting for app bundle to initialize.');
           }
-        }, 4500);
+        }, 15000);
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
