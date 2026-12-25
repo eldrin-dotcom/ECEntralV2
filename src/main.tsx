@@ -10,6 +10,21 @@ const bootWin = window as unknown as {
   __ECENTRAL_BOOT_ERROR__?: (reason: string) => void;
 };
 
+// Automatically recover once if a lazy chunk (e.g. AdminPortal, LibraryPage)
+// fails to load after a new Vercel deployment invalidates older chunk hashes.
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    const key = 'ecentral_chunk_reloaded';
+    if (!window.sessionStorage.getItem(key)) {
+      window.sessionStorage.setItem(key, '1');
+      event.preventDefault();
+      window.location.reload();
+    }
+  } catch {
+    // Ignore storage restriction errors
+  }
+});
+
 try {
   const rootEl = document.getElementById('root');
   if (!rootEl) {

@@ -4475,20 +4475,34 @@
      horizontal page overflow, and prevents iOS Safari zoom on inputs.
    ========================================================================== */
 @media (max-width: 1024px) {
-  .admin-shell,
-  .admin-main-col,
+  .admin-portal-wrapper,
+  .admin-main-viewport,
   .admin-tab-content {
     max-width: 100%;
     min-width: 0;
     overflow-x: clip;
   }
 
+  .admin-portal-wrapper {
+    height: 100vh;
+    height: 100dvh;
+  }
+
   .admin-sidebar {
     width: min(86vw, 290px);
     max-width: 290px;
+    background: rgba(5, 19, 72, 0.98);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    z-index: 120;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .admin-nav-item {
+  [data-theme='light'] .admin-sidebar {
+    background: rgba(255, 255, 255, 0.99);
+  }
+
+  .admin-nav-btn {
     min-height: 44px;
   }
 
@@ -4500,11 +4514,30 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
   }
 
   .admin-topbar {
     gap: 0.5rem;
     min-width: 0;
+    padding: 0 0.85rem;
+  }
+
+  .topbar-left {
+    min-width: 0;
+    flex: 1;
+    gap: 0.55rem;
+  }
+
+  .current-tab-title-wrap {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .topbar-right {
+    flex-shrink: 0;
+    gap: 0.45rem;
   }
 
   .current-tab-title {
@@ -4537,6 +4570,7 @@
 @media (max-width: 768px) {
   .admin-tab-content {
     padding: 1rem 0.85rem calc(2rem + env(safe-area-inset-bottom)) 0.85rem;
+    -webkit-overflow-scrolling: touch;
   }
 
   .admin-subtab-bar {
@@ -4558,21 +4592,32 @@
     min-height: 44px;
   }
 
-  /* Prevent iOS Safari auto-zoom on form fields */
-  .admin-shell input[type='text'],
-  .admin-shell input[type='email'],
-  .admin-shell input[type='password'],
-  .admin-shell input[type='url'],
-  .admin-shell input[type='number'],
-  .admin-shell input[type='search'],
-  .admin-shell input[type='date'],
-  .admin-shell select,
-  .admin-shell textarea,
+  /* Prevent iOS Safari auto-zoom on Admin login & CMS form fields */
+  .admin-portal-wrapper input[type='text'],
+  .admin-portal-wrapper input[type='email'],
+  .admin-portal-wrapper input[type='password'],
+  .admin-portal-wrapper input[type='url'],
+  .admin-portal-wrapper input[type='number'],
+  .admin-portal-wrapper input[type='search'],
+  .admin-portal-wrapper input[type='date'],
+  .admin-portal-wrapper select,
+  .admin-portal-wrapper textarea,
+  .admin-auth-overlay input,
   .admin-modal-backdrop input,
   .admin-modal-backdrop select,
   .admin-modal-backdrop textarea {
     font-size: 16px;
     min-height: 44px;
+  }
+
+  .admin-auth-overlay {
+    align-items: flex-start;
+    padding: max(1.25rem, env(safe-area-inset-top)) 0.85rem calc(2rem + env(safe-area-inset-bottom)) 0.85rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-auth-card {
+    margin: auto 0;
   }
 
   .admin-modal-backdrop {
@@ -4588,6 +4633,7 @@
     max-height: 90vh;
     max-height: 90dvh;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
@@ -4618,18 +4664,21 @@
   }
 
   .admin-modal-backdrop {
-    padding: 0.5rem;
-    align-items: flex-end;
+    padding: max(0.6rem, env(safe-area-inset-top)) 0.5rem max(0.85rem, env(safe-area-inset-bottom)) 0.5rem;
+    align-items: flex-start;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .admin-modal-backdrop .admin-form-modal,
   .admin-modal-backdrop .admin-modal-box,
   .admin-modal-backdrop .confirm-dialog,
   .admin-modal-backdrop .preview-card-modal {
+    margin: auto 0;
     padding: 1.1rem 0.95rem calc(1.1rem + env(safe-area-inset-bottom)) 0.95rem;
-    border-radius: 20px 20px 14px 14px;
-    max-height: 92vh;
-    max-height: 92dvh;
+    border-radius: 18px;
+    max-height: calc(100vh - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
   }
 
   .admin-auth-card {

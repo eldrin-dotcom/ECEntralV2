@@ -99,17 +99,27 @@
           errors.push('UnhandledRejection: ' + String(r).slice(0, 400));
           showBootDiagnostic(errors.join('\n'));
         });
-        setTimeout(function () {
+        function checkBootTimeout() {
           if (window.__ECENTRAL_MOUNTED__) return;
           if (errors.length) {
             showBootDiagnostic(errors.join('\n'));
             return;
           }
+          // Never abort while slow mobile networks are still actively downloading the bundle
+          if (document.readyState !== 'complete') {
+            setTimeout(checkBootTimeout, 5000);
+            return;
+          }
           var modScript = document.querySelector('script[type="module"][src]');
           if (modScript && modScript.src && typeof fetch === 'function') {
-            fetch(modScript.src)
+            fetch(modScript.src, { cache: 'reload' })
               .then(function (res) {
                 var ct = res.headers.get('content-type') || 'unknown';
+                var alreadyBusted = location.search.indexOf('_v=') !== -1;
+                if (!alreadyBusted && (res.status === 404 || ct.indexOf('text/html') !== -1)) {
+                  location.replace(location.pathname + '?_v=' + Date.now() + location.hash);
+                  return;
+                }
                 showBootDiagnostic('Bundle did not execute.\nScript: ' + modScript.src + '\nHTTP ' + res.status + ' (' + ct + ')');
               })
               .catch(function (err) {
@@ -118,7 +128,8 @@
           } else {
             showBootDiagnostic('Timed out waiting for app bundle to initialize.');
           }
-        }, 15000);
+        }
+        setTimeout(checkBootTimeout, 20000);
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
