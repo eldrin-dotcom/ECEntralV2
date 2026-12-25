@@ -29,6 +29,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onCloseDrawer,
 }) => {
   const drawerRef = useRef<HTMLDivElement>(null);
+  const mobileSheetRef = useRef<HTMLDivElement>(null);
+  const mobileDockRef = useRef<HTMLElement>(null);
 
   // Responsive screen detection
   const [isMobile, setIsMobile] = useState(
@@ -45,10 +47,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
+      // On mobile/tablet, .mobile-drawer-backdrop handles outside clicks cleanly;
+      // running a document mousedown handler here would unmount the bottom sheet
+      // before button onClick events (e.g., Officer Portal) can fire.
+      if (isMobile) return;
+      const target = e.target as Node;
       if (
         isDrawerOpen &&
         drawerRef.current &&
-        !drawerRef.current.contains(e.target as Node)
+        !drawerRef.current.contains(target) &&
+        !mobileSheetRef.current?.contains(target) &&
+        !mobileDockRef.current?.contains(target)
       ) {
         onCloseDrawer();
       }
@@ -64,7 +73,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       document.removeEventListener('mousedown', handleOutsideClick);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isDrawerOpen, onCloseDrawer]);
+  }, [isDrawerOpen, isMobile, onCloseDrawer]);
 
   const navItems = [
     { id: 'home' as NavTabId, label: 'Home', icon: Home },
@@ -224,7 +233,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* ======================================================================
           MOBILE NAVIGATION: Floating Bottom Capsule Dock
           ====================================================================== */}
-      <nav className="mobile-nav-dock" aria-label="Mobile Navigation">
+      <nav className="mobile-nav-dock" ref={mobileDockRef} aria-label="Mobile Navigation">
         <button
           type="button"
           className={`mobile-dock-btn ${isDrawerOpen ? 'active' : ''}`}
@@ -265,6 +274,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="mobile-drawer-backdrop" onClick={onCloseDrawer}>
           <div
             className="mobile-bottom-sheet"
+            ref={mobileSheetRef}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
