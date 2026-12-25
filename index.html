@@ -17,38 +17,71 @@
     <script>
       (function () {
         var errors = [];
+        function esc(s) {
+          return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
         function showBootDiagnostic(reason) {
           if (window.__ECENTRAL_MOUNTED__) return;
           var root = document.getElementById('root');
           if (!root || root.childNodes.length > 0) return;
-          var msg = reason || errors.join(' | ') || 'App script did not finish loading.';
+          var msg = reason || errors.join('\n') || 'App script did not finish loading.';
           root.innerHTML =
-            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;color:#fff;background:#041566;">' +
-              '<div style="max-width:420px;width:100%;background:rgba(10,30,96,0.95);border:1px solid rgba(130,205,255,0.4);border-radius:18px;padding:20px;text-align:center;">' +
-                '<h2 style="margin:0 0 8px;font-size:18px;">ECentral Could Not Start</h2>' +
-                '<p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:#cfe4ff;word-break:break-word;">' +
-                  String(msg).replace(/</g, '&lt;') +
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,sans-serif;color:#fff;background:#041566;">' +
+              '<div style="max-width:460px;width:100%;background:rgba(10,30,96,0.96);border:1px solid rgba(130,205,255,0.45);border-radius:18px;padding:20px;text-align:left;">' +
+                '<h2 style="margin:0 0 10px;font-size:18px;text-align:center;">ECentral Could Not Start</h2>' +
+                '<pre style="margin:0 0 12px;padding:10px;border-radius:10px;background:rgba(0,0,0,0.35);font-size:12px;line-height:1.45;color:#ffd54f;white-space:pre-wrap;word-break:break-word;">' +
+                  esc(msg) +
+                '</pre>' +
+                '<p style="margin:0 0 14px;font-size:11px;color:#93bce8;word-break:break-word;">URL: ' +
+                  esc(location.href) + '<br/>UA: ' + esc(navigator.userAgent || '') +
                 '</p>' +
-                '<p style="margin:0 0 14px;font-size:11px;color:#93bce8;word-break:break-word;">' +
-                  String(navigator.userAgent || '').replace(/</g, '&lt;') +
-                '</p>' +
-                '<button onclick="location.reload()" style="padding:10px 20px;border-radius:999px;border:none;background:#4fc3f7;color:#041566;font-weight:700;font-size:14px;cursor:pointer;">Reload Page</button>' +
+                '<div style="text-align:center;"><button onclick="location.reload()" style="padding:10px 22px;border-radius:999px;border:none;background:#4fc3f7;color:#041566;font-weight:700;font-size:14px;cursor:pointer;">Reload Page</button></div>' +
               '</div>' +
             '</div>';
         }
+        window.__ECENTRAL_BOOT_ERROR__ = showBootDiagnostic;
         window.addEventListener('error', function (e) {
-          var text = (e && e.message) ? e.message : (e && e.target && e.target.src ? 'Failed to load ' + e.target.src : 'Script error');
+          if (e && e.target && e.target !== window) {
+            var tag = e.target.tagName || '';
+            var url = e.target.src || e.target.href || '';
+            if (tag === 'SCRIPT') {
+              var sErr = 'Failed to load script: ' + url;
+              errors.push(sErr);
+              showBootDiagnostic(sErr);
+            }
+            return;
+          }
+          var parts = [];
+          if (e && e.message) parts.push(e.message);
+          if (e && e.filename) parts.push('@ ' + e.filename + ':' + e.lineno + ':' + e.colno);
+          if (e && e.error && e.error.stack) parts.push(String(e.error.stack).slice(0, 400));
+          var text = parts.join('\n') || 'Unknown JS error';
           errors.push(text);
           showBootDiagnostic(text);
         }, true);
         window.addEventListener('unhandledrejection', function (e) {
-          var r = e && e.reason ? (e.reason.message || String(e.reason)) : 'Promise rejected';
-          errors.push(r);
-          showBootDiagnostic(r);
+          var r = e && e.reason ? (e.reason.stack || e.reason.message || String(e.reason)) : 'Promise rejected';
+          errors.push('UnhandledRejection: ' + String(r).slice(0, 400));
+          showBootDiagnostic(errors.join('\n'));
         });
         setTimeout(function () {
-          if (!window.__ECENTRAL_MOUNTED__) {
-            showBootDiagnostic(errors.length ? errors.join(' | ') : 'Timed out waiting for app bundle to initialize. Try reloading or opening in Chrome/Safari.');
+          if (window.__ECENTRAL_MOUNTED__) return;
+          if (errors.length) {
+            showBootDiagnostic(errors.join('\n'));
+            return;
+          }
+          var modScript = document.querySelector('script[type="module"][src]');
+          if (modScript && modScript.src && typeof fetch === 'function') {
+            fetch(modScript.src)
+              .then(function (res) {
+                var ct = res.headers.get('content-type') || 'unknown';
+                showBootDiagnostic('Bundle did not execute.\nScript: ' + modScript.src + '\nHTTP ' + res.status + ' (' + ct + ')');
+              })
+              .catch(function (err) {
+                showBootDiagnostic('Bundle fetch failed.\nScript: ' + modScript.src + '\n' + String(err));
+              });
+          } else {
+            showBootDiagnostic('Timed out waiting for app bundle to initialize.');
           }
         }, 4500);
       })();
