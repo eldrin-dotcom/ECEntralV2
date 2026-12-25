@@ -74,14 +74,24 @@ export const AboutPage: React.FC<AboutPageProps> = ({
     ? officers.filter((o) => o.unit === 'committee')
     : ABOUT_DATA.committeeMembers;
 
-  // Responsive screen detection
-  const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth <= 1024
+  // Responsive visible card count synchronized with CSS grid columns
+  // Desktop (>1024): 7 | Tablet (768-1024): 4 | Small Tablet/Large Mobile (480-767): 3 | Mobile (<480): 2
+  const getVisibleCardCount = (width: number) => {
+    if (width > 1024) return 7;
+    if (width >= 768) return 4;
+    if (width >= 480) return 3;
+    return 2;
+  };
+
+  const [cardsPerView, setCardsPerView] = useState<number>(() =>
+    typeof window !== 'undefined' ? getVisibleCardCount(window.innerWidth) : 7
   );
+
+  const isMobile = cardsPerView < 7;
 
   useEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth <= 1024);
+      setCardsPerView(getVisibleCardCount(window.innerWidth));
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -89,11 +99,11 @@ export const AboutPage: React.FC<AboutPageProps> = ({
 
   // Officer Carousel Index
   const [officerIndex, setOfficerIndex] = useState(0);
-  const officersCount = isMobile ? 4 : 7;
+  const officersCount = cardsPerView;
 
   // Committee Carousel Index
   const [committeeIndex, setCommitteeIndex] = useState(0);
-  const committeeCount = isMobile ? 4 : 7;
+  const committeeCount = cardsPerView;
 
   const handlePrevOfficers = () => {
     if (execList.length === 0) return;

@@ -230,14 +230,14 @@
     - [x] Eliminate `LessonModal` and replace with an inline E-Library Google Drive workspace featuring real Drive thumbnails (`referrerPolicy="no-referrer"` + graceful fallbacks), per-file **Review** (Google Drive Preview iframe without downloading) and **Download** buttons.
   - **Acceptance criteria:** Full keyboard navigation works across nav, cards, and modals; E-Library renders real Google Drive thumbnails and previews files inline without a modal.
 
-- [ ] **4.4 Verify Responsive Design Across Target Breakpoints** *(Priority: Medium — CSS breakpoints authored for `360px`–`1440px`; final visual browser walkthrough remains in Phase 6 QA)*
-  - **Reason:** Both public pages and all 11 admin modules must work cleanly from small phones to wide desktop monitors without horizontal overflow.
-  - **Affected files/modules:** `src/index.css`, `src/App.css`, `src/styles/admin.css`
+- [ ] **4.4 Verify Responsive Design Across Target Breakpoints** *(Priority: Medium — Mobile/tablet UI/UX refinement layer authored for `320px`–`1440px`; live visual browser walkthrough remains pending Chrome DevTools/manual check)*
+  - **Reason:** Both public pages and all 11 admin modules must work cleanly from small phones (`320px`) and tablets (`600px`–`1024px`) to wide desktop monitors without horizontal overflow.
+  - **Affected files/modules:** `src/index.css`, `src/styles/admin.css`, `src/components/AboutPage.tsx`
   - **Dependencies:** Tasks 4.1–4.3.
   - **Subtasks:**
-    - [x] Add responsive media queries (`1024px`, `768px`, `430px`) across all expanded admin modules, `SocialEmbedView`, and inline E-Library Drive reader.
-    - [ ] Perform final interactive browser QA across `360px`, `390px`, `430px`, `768px`, `1024px`, `1280px`, and `1440px` in dark and light themes.
-  - **Acceptance criteria:** Zero unintended horizontal scrolling (`document.documentElement.scrollWidth <= window.innerWidth`) and zero clipped controls across all 7 target widths.
+    - [x] Add responsive media queries (`1024px`, `768px`, `600px`, `480px`, `374px`) across all public pages, modals, navigation dock/sheet, `AboutPage` responsive card slicing (7/4/3/2), inline E-Library reader, `SocialEmbedView`, and all 11 Admin Portal modules (touch targets ≥ 44px, `16px` mobile inputs to prevent iOS zoom, safe-area padding, tablet multi-column grids).
+    - [ ] Perform final interactive browser QA across `320px`, `360px`, `375px`, `390px`, `430px`, `600px`, `768px`, `820px`, `1024px`, `1280px`, and `1440px` in dark and light themes.
+  - **Acceptance criteria:** Zero unintended horizontal scrolling (`document.documentElement.scrollWidth <= window.innerWidth`) and zero clipped controls across all target widths.
 
 ---
 

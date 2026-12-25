@@ -4467,3 +4467,179 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   ADMIN PORTAL MOBILE & TABLET UI/UX REFINEMENT LAYER (320px - 1024px)
+   - Preserves approved desktop layout (>1024px) completely.
+   - Raises touch targets, keeps 2-column KPIs on tablets, prevents table
+     horizontal page overflow, and prevents iOS Safari zoom on inputs.
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .admin-shell,
+  .admin-main-col,
+  .admin-tab-content {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .admin-sidebar {
+    width: min(86vw, 290px);
+    max-width: 290px;
+  }
+
+  .admin-nav-item {
+    min-height: 44px;
+  }
+
+  .mobile-hamburger-btn,
+  .mobile-close-sidebar-btn,
+  .topbar-icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .admin-topbar {
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .current-tab-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Tablet KPI grid stays 2 columns for balanced density (600-1024px) */
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .stock-step-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .admin-table-responsive,
+  .table-responsive,
+  .import-preview-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-tab-content {
+    padding: 1rem 0.85rem calc(2rem + env(safe-area-inset-bottom)) 0.85rem;
+  }
+
+  .admin-subtab-bar {
+    gap: 0.45rem;
+    padding: 0.45rem;
+  }
+
+  .admin-subtab-btn {
+    min-height: 44px;
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.84rem;
+  }
+
+  .admin-btn,
+  .toolbar-cta,
+  .toolbar-select {
+    min-height: 44px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form fields */
+  .admin-shell input[type='text'],
+  .admin-shell input[type='email'],
+  .admin-shell input[type='password'],
+  .admin-shell input[type='url'],
+  .admin-shell input[type='number'],
+  .admin-shell input[type='search'],
+  .admin-shell input[type='date'],
+  .admin-shell select,
+  .admin-shell textarea,
+  .admin-modal-backdrop input,
+  .admin-modal-backdrop select,
+  .admin-modal-backdrop textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .admin-modal-backdrop {
+    padding: 0.75rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .admin-modal-backdrop .admin-form-modal,
+  .admin-modal-backdrop .admin-modal-box,
+  .admin-modal-backdrop .confirm-dialog,
+  .admin-modal-backdrop .preview-card-modal {
+    width: 100%;
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 599px) {
+  .admin-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-manager-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.85rem;
+  }
+
+  .manager-header-actions {
+    width: 100%;
+  }
+
+  .manager-header-actions .admin-btn {
+    flex: 1 1 140px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-tab-content {
+    padding: 0.85rem 0.65rem calc(1.75rem + env(safe-area-inset-bottom)) 0.65rem;
+  }
+
+  .admin-modal-backdrop {
+    padding: 0.5rem;
+    align-items: flex-end;
+  }
+
+  .admin-modal-backdrop .admin-form-modal,
+  .admin-modal-backdrop .admin-modal-box,
+  .admin-modal-backdrop .confirm-dialog,
+  .admin-modal-backdrop .preview-card-modal {
+    padding: 1.1rem 0.95rem calc(1.1rem + env(safe-area-inset-bottom)) 0.95rem;
+    border-radius: 20px 20px 14px 14px;
+    max-height: 92vh;
+    max-height: 92dvh;
+  }
+
+  .admin-auth-card {
+    width: 100%;
+    padding: 1.5rem 1.1rem;
+    border-radius: 20px;
+  }
+
+  .loan-desk-card {
+    padding: 0.95rem;
+    gap: 0.85rem;
+  }
+}
