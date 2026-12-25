@@ -2,6 +2,7 @@ import React from 'react';
 import { X, ExternalLink, User, Calendar } from 'lucide-react';
 import type { Announcement, FeatureItem } from '../types';
 import { SocialEmbedView } from './SocialEmbedView';
+import { LandscapeThumbnail } from './LandscapeThumbnail';
 import { sanitizeHttpUrl } from '../lib/sanitizeUrl';
 
 interface SectionModalProps {
@@ -69,6 +70,8 @@ export const SectionModal: React.FC<SectionModalProps> = ({
               <img
                 src={sanitizeHttpUrl(selectedAnnouncement.coverImage, { allowRelative: true })}
                 alt={selectedAnnouncement.title}
+                loading="lazy"
+                decoding="async"
               />
             </div>
           )}
@@ -138,13 +141,14 @@ export const SectionModal: React.FC<SectionModalProps> = ({
           ) : (
             <div className="section-modal-cover feature-cover">
               {selectedFeature.imageUrl ? (
-                <img src={selectedFeature.imageUrl} alt={selectedFeature.title} />
+                <img
+                  src={selectedFeature.imageUrl}
+                  alt={selectedFeature.title}
+                  loading="lazy"
+                  decoding="async"
+                />
               ) : (
-                <div className="lesson-thumbnail-box" style={{ height: '100%', borderRadius: 0 }}>
-                  <div className="landscape-sun-cloud" />
-                  <div className="landscape-hills" />
-                  <div className="landscape-hills-front" />
-                </div>
+                <LandscapeThumbnail alt={selectedFeature.title} />
               )}
             </div>
           )}

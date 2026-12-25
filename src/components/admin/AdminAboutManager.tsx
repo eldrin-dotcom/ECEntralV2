@@ -581,7 +581,7 @@ export const AdminAboutManager: React.FC<AdminAboutManagerProps> = ({
                   <label>Full Officer Name *</label>
                   <input
                     type="text"
-                    placeholder="e.g. Engr. Kenneth D. Morales"
+                    placeholder="Officer full name"
                     value={officerForm.name}
                     onChange={(e) => setOfficerForm((p) => ({ ...p, name: e.target.value }))}
                     className="admin-input"

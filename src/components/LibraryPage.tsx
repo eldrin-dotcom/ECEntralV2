@@ -22,7 +22,6 @@ import type {
   ThemeMode,
   LibraryFolder,
 } from '../types';
-import { INITIAL_LESSONS } from '../data/libraryData';
 import {
   getDriveThumbnailUrl,
   getDrivePreviewUrl,
@@ -108,20 +107,10 @@ const DriveCardThumbnail: React.FC<{
     );
   }
 
-  if (fileId || isSubfolder) {
-    return (
-      <div className="lesson-thumbnail-box drive-icon-fallback">
-        <div className="drive-fallback-icon-wrap">{getFileTypeIcon(mimeType, fileExt, 32)}</div>
-        <span className="lesson-thumb-ext-badge">{extLabel}</span>
-      </div>
-    );
-  }
-
   return (
-    <div className="lesson-thumbnail-box">
-      <div className="landscape-sun-cloud" />
-      <div className="landscape-hills" />
-      <div className="landscape-hills-front" />
+    <div className="lesson-thumbnail-box drive-icon-fallback">
+      <div className="drive-fallback-icon-wrap">{getFileTypeIcon(mimeType, fileExt, 32)}</div>
+      <span className="lesson-thumb-ext-badge">{extLabel}</span>
     </div>
   );
 };
@@ -133,18 +122,18 @@ export const LibraryPage: React.FC<LibraryPageProps> = ({
   searchQuery: initialSearchQuery = '',
   publishedFolders = [],
 }) => {
-  const [activeYear, setActiveYear] = useState<YearLevel>('second');
+  const [activeYear, setActiveYear] = useState<YearLevel>('first');
   const [activeSemester, setActiveSemester] = useState<Semester>('first');
   const [searchTerm, setSearchTerm] = useState(initialSearchQuery);
   const [mobileSubjectIndex, setMobileSubjectIndex] = useState(0);
   const [isPreviewLoading, setIsPreviewLoading] = useState(true);
 
-  // Build lesson cards from live published Google Drive folders (falls back to seed lessons only if none published)
+  // Build lesson cards exclusively from live published Google Drive folders
   const allLessons = useMemo(() => {
     const livePublished = (publishedFolders || []).filter((f) => f.status === 'published');
 
     if (livePublished.length === 0) {
-      return INITIAL_LESSONS;
+      return [];
     }
 
     const list: LessonItem[] = [];

@@ -46,6 +46,10 @@ export const Header: React.FC<HeaderProps> = ({
           src={effectiveLogo}
           alt={`${siteName} — JIECEP PUP Maragondon Campus`}
           className="brand-logo-img"
+          width={80}
+          height={44}
+          decoding="async"
+          fetchPriority="high"
         />
       </button>
 

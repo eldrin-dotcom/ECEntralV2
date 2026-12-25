@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Settings,
-  Bell,
   Globe,
   FileSpreadsheet,
   Save,
@@ -79,7 +78,7 @@ export const AdminSettingsManager: React.FC<AdminSettingsManagerProps> = ({
           <div>
             <h2 className="manager-heading">Global Website Settings</h2>
             <p className="manager-subheading">
-              Manage website identity, global alert banners, external Google Forms links, and footer credentials
+              Manage website identity, external Google Forms links, and official footer credentials
             </p>
           </div>
         </div>
@@ -100,45 +99,7 @@ export const AdminSettingsManager: React.FC<AdminSettingsManagerProps> = ({
       )}
 
       <form onSubmit={handleSave} className="admin-settings-form-layout">
-        {/* Section 1: Global Announcement Banner */}
-        <div className="admin-card-section glass-card">
-          <div className="section-title-with-icon">
-            <Bell size={20} style={{ color: '#ffb74d' }} />
-            <h3 className="section-title">Global Notification / Alert Banner</h3>
-          </div>
-          <p className="section-description">
-            When enabled, an eye-catching announcement banner appears across the top of all public webpages.
-          </p>
-
-          <div className="form-group checkbox-toggle-group">
-            <label className="toggle-switch-label">
-              <input
-                type="checkbox"
-                checked={formData.isBannerActive}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, isBannerActive: e.target.checked }))
-                }
-              />
-              <span className="toggle-slider" />
-              <strong>Enable Top Announcement Banner</strong>
-            </label>
-          </div>
-
-          <div className="form-group">
-            <label>Banner Notification Message</label>
-            <input
-              type="text"
-              placeholder="e.g. WELCOME TO ECENTRAL 2.0 • THE OFFICIAL ACADEMIC & RESOURCE HUB OF JIECEP PUP-MC"
-              value={formData.announcementBanner || ''}
-              onChange={(e) =>
-                setFormData((prev) => ({ ...prev, announcementBanner: e.target.value }))
-              }
-              className="admin-input"
-            />
-          </div>
-        </div>
-
-        {/* Section 2: Website Identity */}
+        {/* Section 1: Website Identity */}
         <div className="admin-card-section glass-card">
           <div className="section-title-with-icon">
             <Globe size={20} style={{ color: '#4fc3f7' }} />

@@ -134,9 +134,8 @@ export const SafeSpaceModal: React.FC<SafeSpaceModalProps> = ({
             <div className="safe-confidentiality-badge glass-card">
               <Lock size={18} className="lock-icon" />
               <span>
-                100% Confidential &amp; Anti-Retaliation Protection — Handled via JIECEP PUP
-                Maragondon Campus Student Welfare Google Forms so personal details stay isolated
-                from the public web database.
+                Submitted through JIECEP PUP Maragondon Campus Student Welfare Google Forms so
+                personal details remain separate from the public website database.
               </span>
             </div>
 

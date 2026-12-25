@@ -10,7 +10,7 @@ import {
   AlertCircle,
   FileEdit,
   MessageSquareText,
-  Sparkles,
+  Heart,
   Link,
   X,
 } from 'lucide-react';
@@ -191,7 +191,7 @@ export const AdminSafeSpaceManager: React.FC<AdminSafeSpaceManagerProps> = ({
           <div className="channel-manage-card glass-card">
             <div className="channel-card-head">
               <div className="channel-badge-icon" style={{ background: '#5865F2' }}>
-                <Sparkles size={18} color="#fff" />
+                <Heart size={18} color="#fff" />
               </div>
               <div>
                 <h4 className="channel-title">Official Discord Community Hub</h4>
@@ -479,10 +479,10 @@ export const AdminSafeSpaceManager: React.FC<AdminSafeSpaceManagerProps> = ({
                     onChange={(e) => setVentForm((p) => ({ ...p, mood: e.target.value }))}
                     className="admin-input"
                   >
-                    <option value="Encouraging">Encouraging 🌟</option>
-                    <option value="Grateful">Grateful 🙏</option>
-                    <option value="Constructive">Constructive 💡</option>
-                    <option value="Inspiring">Inspiring 🚀</option>
+                    <option value="Encouraging">Encouraging</option>
+                    <option value="Grateful">Grateful</option>
+                    <option value="Constructive">Constructive</option>
+                    <option value="Inspiring">Inspiring</option>
                   </select>
                 </div>
               </div>

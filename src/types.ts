@@ -156,9 +156,10 @@ export interface TransparencyReportItem {
 }
 
 // ---------------------------------------------------------------------------
-// ECE-Share Inventory Types
+// ECE-Share Inventory & Borrow/Return Ledger Types
 // ---------------------------------------------------------------------------
 export type ItemStatus = 'available' | 'borrowed' | 'maintenance';
+export type LoanStatus = 'pending' | 'borrowed' | 'returned' | 'rejected';
 
 export interface EceShareItem {
   id: string;
@@ -168,11 +169,32 @@ export interface EceShareItem {
   status: ItemStatus;
   description?: string;
   quantity?: number;
+  availableQuantity?: number;
   specs?: string[];
   location?: string;
   imageUrl?: string;
   displayOrder?: number;
   createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface EceShareLoan {
+  id: string;
+  itemId: string;
+  itemName: string;
+  itemCode: string;
+  borrowerName: string;
+  studentNumber: string;
+  borrowerEmail?: string;
+  quantity: number;
+  purpose?: string;
+  expectedReturnDate?: string;
+  status: LoanStatus;
+  approvedBy?: string;
+  borrowedAt?: string;
+  returnedAt?: string;
+  notes?: string;
+  createdAt: string;
   updatedAt?: string;
 }
 

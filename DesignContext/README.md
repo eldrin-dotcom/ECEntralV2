@@ -1,6 +1,6 @@
 # ECENTRAL 2.0 — Project Status & Architecture Reference
 
-> **Last Verified Against Codebase:** December 24, 2026  
+> **Last Verified Against Codebase:** December 25, 2026  
 > **Scope:** Permanent technical reference documenting the verified state of the ECENTRAL 2.0 codebase. Update this document whenever significant architectural changes or milestones are completed.
 
 ---
@@ -34,7 +34,7 @@
 | Cloud BaaS | `@supabase/supabase-js` | `^2.109.0` | PostgreSQL client, Auth (OAuth), and Media Storage |
 | Linting | `oxlint` | `^1.88.0` | Fast static linter (`.oxlintrc.json`) |
 | Styling | Vanilla CSS | — | Custom dark (`#041566`) / light (`#1b88c5`) glassmorphism tokens |
-| Automated Testing | *None installed* | — | No unit, integration, or E2E test runner currently configured |
+| Automated Testing | `vitest`, `jsdom` | `^4.1.12`, `^29.1.1` | Automated unit test suite (`npm test`, 22 tests across 4 files) |
 
 ### Architecture Summary (Consolidated Vercel + Supabase SPA — Phase 1 Complete)
 Legacy local Express/Vite middleware (`server/`) and `AdminModal.tsx` have been retired. The application is now a unified **Vercel Static SPA + Supabase + Google Drive API v3** architecture:
@@ -239,8 +239,22 @@ Implemented routes only cover:
 - **Linter (`npm run lint` / `oxlint`):** Passing (**0 errors, 0 warnings**).
 - **Production Build (`npm run build`):** Passing (`vite build` completes cleanly; >500 KB bundle split tracked in Phase 5).
 - **Phase 4 (UI/UX Polish, Design System, E-Library & TransparEnCE):** **Completed** — All ~75 missing CSS classes for the 7 expanded admin modules + `SocialEmbedView` styled in dark/light themes; E-Library upgraded to single-file inline Google Drive Preview with live Drive thumbnails (no modal); TransparEnCE upgraded with live file thumbnails (Google Drive / PDF / Image), search & category filters, and inline modal preview; shared spacing/radius/focus tokens formalized, duplicate blocking font `@import` removed, dark-mode search bar WCAG contrast fixed, desktop dock tooltips & `Info` About icon added, mobile feature-card CSS cascade bug fixed, keyboard accessibility + `prefers-reduced-motion` implemented across Home, Header, Nav, and Search.
-- **Phase 5 (Security & Performance):** **Completed** — `AdminPortal` code-split via `React.lazy` (`150 KB` separate chunk), Vite 8 Rolldown vendor chunking (`index.js` down from `761 KB` to `169.5 KB` / `47 KB` gzipped, zero >500 KB warnings), lazy tab data loading (3 queries on initial `#home` mount instead of 11), React `ErrorBoundary` added, `sanitizeHttpUrl()` / `assertSafeOptionalUrl()` enforced across CMS mutations and public views, zero `dangerouslySetInnerHTML`, and production `Content-Security-Policy` headers configured in `vercel.json`.
-- **Next Phases:** Phase 6 (Vitest unit tests & E2E QA), Phase 7 (Vercel production deployment & Operations Runbook).
+- **Phase 5 (Security & Performance):** **Completed** — `AdminPortal` code-split via `React.lazy`, Vite 8 Rolldown vendor chunking (`index.js` ~170 KB / ~47 KB gzipped, zero >500 KB warnings), lazy tab data loading (3 queries on initial `#home` mount instead of 11), React `ErrorBoundary` added, `sanitizeHttpUrl()` / `assertSafeOptionalUrl()` enforced across CMS mutations and public views, zero `dangerouslySetInnerHTML`, and production `Content-Security-Policy` headers configured in `vercel.json`.
+- **ECE-Share Auto-Availability & Excel/CSV Upgrade (Completed Dec 25, 2026):**
+  - Added `supabase/migrations/20261225_eceshare_loans_and_stock.sql` (`available_quantity` column on `eceshare_items` + RLS-protected `eceshare_loans` borrow/return ledger with zero public PII `SELECT` and explicit PostgreSQL `GRANT`s).
+  - Public `EceSharePage` & `EceShareModal` display live `available / total` unit counts and include an in-app **Borrow Request Form** (persisting `status = 'pending'`) alongside optional external Google Forms links.
+  - Admin `AdminEceShareManager` includes a **Borrow & Return Desk** (1-click **Approve & Release**, **Mark Returned**, **Decline**, and **Log Walk-In Borrow** that automatically decrement/restore live stock on the public website), an inline **Quick-Add** bar, inline **`-`/`+` live stock steppers**, and a zero-dependency native **Excel (`.xlsx`) / CSV Import, Export & Blank Template** engine (`src/lib/eceShareSpreadsheet.ts`).
+  - Added Supabase Storage WebP cover image upload to `AdminFeaturedPostsManager.tsx` and removed the unused top banner setting from `AdminSettingsManager.tsx`.
+- **Phase 6.1 (Automated Test Suite — Vitest):** **Completed** — `vitest` + `jsdom` configured in `vitest.config.ts` (`npm test`), with **22 passing unit tests** across Google Drive validation, URL sanitization, FB/IG social URL parsing, and ECE-Share `.xlsx`/`.csv` import/export round-trips.
+- **Performance Optimization Pass (Completed Dec 25, 2026):**
+  - Resized `public/LogoJIECEP.png` (`1,289.68 KB` → `177.56 KB`), `public/JIECEPGraduationCapLogo.png` (`104.60 KB` → `15.15 KB`), and created `public/favicon.png` (`5.73 KB`).
+  - Split `src/styles/admin.css` out of `src/index.css` into lazy-loaded `AdminPortal.tsx` (`index.css` dropped `152.08 KB` → `94.65 KB` / `16.37 KB` gzip).
+  - Route- & modal-level `React.lazy()` code-splitting in `src/App.tsx` (`index.js` dropped `187.10 KB` → `105.35 KB` / `31.18 KB` gzip; total initial JS `160.4 KB` gzip < `200 KB` budget).
+  - Trimmed unused Google Fonts (`Cinzel`, `Montserrat`, `Great Vibes`) in `index.html` (5 families / 18 weights → 2 families / 8 weights).
+  - Eliminated 6 duplicate Supabase queries per Admin refresh via in-memory `computeAdminMetrics()` and parallelized `reorderFeaturedPosts()`.
+  - Added immutable `Cache-Control` headers in `vercel.json` and explicit `width`/`height`/`loading="lazy"`/`decoding="async"`/`fetchPriority="high"` attributes on images.
+- **Phase 7.3 (Officer Operations Runbook):** Authored in `DesignContext/OPERATIONS_RUNBOOK.md` covering Vercel setup, officer onboarding/offboarding, E-Library Drive workflows, ECE-Share Excel & borrow/return operations, and free-tier monitoring.
+- **Remaining:** Manual live QA walkthrough (Phase 6.2–6.3) and final Vercel production deployment + smoke test (Phase 7.1–7.3).
 
 ---
 

@@ -8,7 +8,7 @@ import {
   AlertCircle,
   Calendar,
   X,
-  Sparkles,
+  Megaphone,
   Upload,
 } from 'lucide-react';
 import type { Announcement } from '../../types';
@@ -381,7 +381,7 @@ export const AdminAnnouncementsManager: React.FC<AdminAnnouncementsManagerProps>
           >
             <div className="admin-modal-header">
               <div className="modal-title-wrap">
-                <Sparkles size={20} className="modal-header-icon" />
+                <Megaphone size={20} className="modal-header-icon" />
                 <h3>{editingItem ? 'Edit Announcement' : 'Create New Announcement'}</h3>
               </div>
               <button

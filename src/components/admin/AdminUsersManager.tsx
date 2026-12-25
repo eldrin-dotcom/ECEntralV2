@@ -235,7 +235,7 @@ export const AdminUsersManager: React.FC<AdminUsersManagerProps> = ({
                 <label>Officer Full Name *</label>
                 <input
                   type="text"
-                  placeholder="e.g. Maria Santos"
+                  placeholder="Officer full name"
                   value={inviteName}
                   onChange={(e) => setInviteName(e.target.value)}
                   className="admin-input"

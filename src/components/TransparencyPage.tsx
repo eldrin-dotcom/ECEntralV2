@@ -10,7 +10,6 @@ import {
   X,
 } from 'lucide-react';
 import type { TransparencyReportItem, ThemeMode } from '../types';
-import { INITIAL_TRANSPARENCY_REPORTS } from '../data/transparencyData';
 import {
   extractDriveFileId,
   getDriveThumbnailUrl,
@@ -196,6 +195,8 @@ const ReportCard: React.FC<{
   );
 };
 
+const EMPTY_REPORTS: TransparencyReportItem[] = [];
+
 export const TransparencyPage: React.FC<TransparencyPageProps> = ({
   theme: _theme,
   onSelectReport,
@@ -205,8 +206,7 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({
   const [searchTerm, setSearchTerm] = useState(initialSearchQuery);
   const [activeFilter, setActiveFilter] = useState<'all' | 'accomplishment' | 'financial'>('all');
 
-  const sourceReports =
-    reports && reports.length > 0 ? reports : INITIAL_TRANSPARENCY_REPORTS;
+  const sourceReports = reports ?? EMPTY_REPORTS;
 
   const filteredReports = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -315,7 +315,11 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({
           ) : (
             <div className="trp-empty-state glass-card">
               <FileText size={28} style={{ opacity: 0.5 }} />
-              <span>No accomplishment reports match your current filter.</span>
+              <span>
+                {sourceReports.length === 0
+                  ? 'No accomplishment reports have been published yet.'
+                  : 'No accomplishment reports match your current filter.'}
+              </span>
             </div>
           )}
         </section>
@@ -341,7 +345,11 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({
           ) : (
             <div className="trp-empty-state glass-card">
               <FileText size={28} style={{ opacity: 0.5 }} />
-              <span>No financial reports match your current filter.</span>
+              <span>
+                {sourceReports.length === 0
+                  ? 'No financial or liquidation reports have been published yet.'
+                  : 'No financial reports match your current filter.'}
+              </span>
             </div>
           )}
         </section>
@@ -351,9 +359,8 @@ export const TransparencyPage: React.FC<TransparencyPageProps> = ({
       <div className="transparency-footer-pledge glass-card">
         <ShieldCheck size={20} className="pledge-icon" />
         <p className="pledge-text">
-          TransparEnCE is our public commitment to zero fiscal opacity. Every financial statement,
-          liquidation voucher, and activity receipt is verified by JIECEP PUP-MC student auditors
-          and faculty advisers.
+          TransparEnCE publishes accomplishment records, financial statements, and liquidation
+          documents reviewed by JIECEP PUP-MC student auditors and faculty advisers.
         </p>
       </div>
     </div>

@@ -169,7 +169,7 @@
   - **Subtasks:**
     - [x] Connect `SafeSpaceModal` (`mode === 'anonymous'`) to real `createSafeSpaceVent(..., false)` so anonymous student notes persist to `public.safe_space_vents` with `status: 'pending'` for officer moderation, replacing `alert()` with an inline confirmation view.
     - [x] Connect `SafeSpaceModal` (`mode === 'concern'`) and `SafeSpacePage` channels to `siteSettings.safeSpaceFormUrl` / `siteSettings.nglUrl` / `siteSettings.facebookUrl` (with fallback notice & official PUP-MC welfare email).
-    - [x] Connect `EceSharePage` and `EceShareModal` to `siteSettings.borrowFormUrl` and `siteSettings.returnFormUrl` (Hybrid Google Forms CTA + active custodian info), removing fake form & hardcoded `2026-11` dates.
+    - [x] Connect `EceSharePage` and `EceShareModal` to real-time `availableQuantity` stock tracking, in-app **Borrow Request Form** (`eceshare_loans`), and optional `siteSettings.borrowFormUrl` / `returnFormUrl`, plus Admin **Borrow & Return Desk** (auto-updating public stock on release/return) and **Excel (`.xlsx`) / CSV Import, Export & Quick-Add** (`supabase/migrations/20261225_eceshare_loans_and_stock.sql`, `src/lib/eceShareSpreadsheet.ts`).
     - [x] Fix `EceSharePage.tsx` so items with `status === 'maintenance'` display `'MAINTENANCE'` instead of `'BORROWED'`, and add keyboard navigation (`Enter`/`Space`).
   - **Acceptance criteria:** Anonymous vents appear in `AdminSafeSpaceManager` as pending and publish to the public wall upon approval; zero `setTimeout` fake submission alerts remain anywhere in public modals; `'maintenance'` items render accurately.
 
@@ -282,18 +282,18 @@
 
 **Goal:** Establish repeatable automated tests and complete thorough manual QA across all user workflows, auth boundaries, and responsive viewports.
 
-- [ ] **6.1 Set Up Unit & Component Test Harness (Vitest)** *(Priority: High)*
-  - **Reason:** Zero automated tests currently exist, allowing regressions like the `folderUrl`/`originalUrl` mismatch and `parseSocialMediaUrl` stub to slip through undetected.
-  - **Affected files/modules:** `package.json`, `vite.config.ts` / `vitest.config.ts`, `src/**/__tests__/*.test.ts(x)`
+- [x] **6.1 Set Up Unit & Component Test Harness (Vitest)** *(Priority: High)*
+  - **Reason:** Zero automated tests previously existed, allowing regressions like the `folderUrl`/`originalUrl` mismatch and `parseSocialMediaUrl` stub to slip through undetected.
+  - **Affected files/modules:** `package.json`, `vitest.config.ts`, `src/services/__tests__/googleDriveService.test.ts`, `src/services/__tests__/socialMediaParser.test.ts`, `src/lib/__tests__/sanitizeUrl.test.ts`, `src/lib/__tests__/eceShareSpreadsheet.test.ts`
   - **Dependencies:** Phase 2 & Phase 3 completion.
   - **Subtasks:**
-    - [ ] Install `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, and `jsdom` as devDependencies.
-    - [ ] Write unit tests for:
-      - `extractDriveFolderId`, `formatBytes`, `getExtension`, and error handling in `googleDriveService.ts`.
-      - `parseSocialMediaUrl` (valid FB/IG posts/reels, malformed URLs, unsupported domains).
-      - URL sanitization helper (`http`/`https` vs `javascript:`).
-      - DB-to-UI mappers and payload builders (including `registerLibraryFolder` contract).
-  - **Acceptance criteria:** `npm test` runs cleanly and all unit tests pass.
+    - [x] Install `vitest` and `jsdom` as devDependencies and configure `vitest.config.ts` + `npm test`.
+    - [x] Write unit tests for:
+      - `extractDriveFolderId`, `extractDriveFileId`, `formatBytes`, `getExtension`, thumbnail/preview/download URLs, and 403/404/file-link/live-mapping handling in `googleDriveService.ts`.
+      - `parseSocialMediaUrl` (valid FB/IG posts/reels, malformed URLs, unsafe schemes, unsupported domains).
+      - URL sanitization helper (`http`/`https` vs `javascript:`/`vbscript:`/`data:`/`//` and `allowRelative`).
+      - ECE-Share Excel (`.xlsx`) & CSV parser, flexible header mapping, auto-generated asset codes, legacy `.xls` rejection, and full OOXML `.xlsx` round-trip generation/parsing.
+  - **Acceptance criteria:** `npm test` runs cleanly and all 22 unit tests pass across 4 test suites.
 
 - [ ] **6.2 Integration & Security Verification Suite** *(Priority: High)*
   - **Reason:** Verify frontend ↔ Supabase ↔ RLS ↔ Google Drive interactions end-to-end against real services.
@@ -355,8 +355,8 @@
   - **Dependencies:** Task 7.1, Task 7.2.
   - **Subtasks:**
     - [ ] Run live smoke tests on production URL (public navigation, Google OAuth sign-in, create/publish/delete test announcement, Drive sync, PDF download, mobile check).
-    - [ ] Document officer onboarding/offboarding steps (adding/deactivating officers in `Officer Access` tab during term transitions).
-    - [ ] Document backup & recovery procedure (Supabase manual SQL dump/export schedule, Google Drive folder ownership best practices using a shared organization Google account, and free-tier usage monitoring).
+    - [x] Document officer onboarding/offboarding steps (adding/deactivating officers in `Officer Access` tab during term transitions) in `DesignContext/OPERATIONS_RUNBOOK.md`.
+    - [x] Document backup & recovery procedure (ECE-Share Excel exports, Google Drive shared-account best practices, and Supabase free-tier monitoring) in `DesignContext/OPERATIONS_RUNBOOK.md`.
   - **Acceptance criteria:** Live smoke test passes completely on production HTTPS URL; operational runbook is committed in `DesignContext/`.
 
 ---

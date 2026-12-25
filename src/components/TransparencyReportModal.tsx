@@ -141,6 +141,8 @@ export const TransparencyReportModal: React.FC<TransparencyReportModalProps> = (
                 alt={report.title}
                 className="trp-modal-preview-img"
                 referrerPolicy="no-referrer"
+                loading="lazy"
+                decoding="async"
               />
             ) : inlinePreviewUrl ? (
               <iframe

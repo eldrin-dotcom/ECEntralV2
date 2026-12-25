@@ -6,6 +6,7 @@ import type {
   AdminMetrics,
   TransparencyReportItem,
   EceShareItem,
+  EceShareLoan,
   DutyOfficer,
   SafeSpaceCategory,
   VentSubmission,
@@ -18,10 +19,8 @@ import type {
   ItemStatus,
   SocialPlatform,
 } from '../types';
-import { INITIAL_ANNOUNCEMENTS, INITIAL_FEATURES } from '../data/mockData';
-import { INITIAL_TRANSPARENCY_REPORTS } from '../data/transparencyData';
-import { INITIAL_ECE_SHARE_ITEMS, CURRENT_DUTY_OFFICER } from '../data/eceShareData';
-import { SAFE_SPACE_CHANNELS, INITIAL_VENT_MESSAGES } from '../data/safeSpaceData';
+import { CURRENT_DUTY_OFFICER } from '../data/eceShareData';
+import { SAFE_SPACE_CHANNELS } from '../data/safeSpaceData';
 import { ABOUT_DATA } from '../data/aboutData';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import {
@@ -201,7 +200,7 @@ export async function logoutOfficer(): Promise<void> {
 
 export async function fetchPublicAnnouncements(): Promise<Announcement[]> {
   const cached = getCachedData<Announcement[]>('announcements');
-  if (cached && cached.length > 0) return cached;
+  if (cached) return cached;
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -214,17 +213,17 @@ export async function fetchPublicAnnouncements(): Promise<Announcement[]> {
         .order('created_at', { ascending: false })
         .limit(25);
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         const mapped = data.map(mapAnnouncementFromDb);
         setCachedData('announcements', mapped);
         return mapped;
       }
     } catch (e) {
-      console.warn('[Supabase] Failed to fetch announcements, using fallback seed:', e);
+      console.warn('[Supabase] Failed to fetch announcements:', e);
     }
   }
 
-  return INITIAL_ANNOUNCEMENTS;
+  return [];
 }
 
 export async function fetchAdminAnnouncements(): Promise<Announcement[]> {
@@ -486,7 +485,7 @@ export async function parseSocialMediaUrl(rawUrl: string): Promise<ParsedSocialL
 
 export async function fetchPublicFeatures(): Promise<FeatureItem[]> {
   const cached = getCachedData<FeatureItem[]>('features');
-  if (cached && cached.length > 0) return cached;
+  if (cached) return cached;
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -498,17 +497,17 @@ export async function fetchPublicFeatures(): Promise<FeatureItem[]> {
         .eq('status', 'published')
         .order('display_order', { ascending: true });
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         const mapped = data.map(mapFeatureFromDb);
         setCachedData('features', mapped);
         return mapped;
       }
     } catch (e) {
-      console.warn('[Supabase] Failed to fetch features, using fallback seed:', e);
+      console.warn('[Supabase] Failed to fetch features:', e);
     }
   }
 
-  return INITIAL_FEATURES;
+  return [];
 }
 
 export async function fetchAdminFeatures(): Promise<FeatureItem[]> {
@@ -534,7 +533,7 @@ export async function createFeaturedPost(data: Partial<FeatureItem>): Promise<Fe
     id,
     title: data.displayTitle?.trim() || data.title?.trim() || parsed.suggestedTitle || 'Featured Social Post',
     content: data.caption?.trim() || data.content?.trim() || '',
-    image_url: data.imageUrl?.trim() || null,
+    image_url: assertSafeOptionalUrl(data.imageUrl, 'Cover Image URL', true) || null,
     category: data.category || parsed.suggestedCategory || 'General Highlight',
     link: parsed.originalUrl,
     original_url: parsed.originalUrl,
@@ -581,7 +580,9 @@ export async function updateFeaturedPost(
 
   if (data.title !== undefined) dbPayload.title = data.title;
   if (data.content !== undefined) dbPayload.content = data.content;
-  if (data.imageUrl !== undefined) dbPayload.image_url = data.imageUrl || null;
+  if (data.imageUrl !== undefined) {
+    dbPayload.image_url = assertSafeOptionalUrl(data.imageUrl, 'Cover Image URL', true) || null;
+  }
   if (data.category !== undefined) dbPayload.category = data.category;
   if (data.displayTitle !== undefined) dbPayload.display_title = data.displayTitle;
   if (data.caption !== undefined) dbPayload.caption = data.caption;
@@ -603,13 +604,18 @@ export async function updateFeaturedPost(
 
 export async function reorderFeaturedPosts(orderedIds: string[]): Promise<FeatureItem[]> {
   const sb = requireSupabase();
-  for (let index = 0; index < orderedIds.length; index++) {
-    const { error } = await sb
-      .from('featured_posts')
-      .update({ display_order: index + 1, updated_at: new Date().toISOString() })
-      .eq('id', orderedIds[index]);
-    if (error) throw new Error(error.message);
-  }
+  const now = new Date().toISOString();
+  const results = await Promise.all(
+    orderedIds.map((id, index) =>
+      sb
+        .from('featured_posts')
+        .update({ display_order: index + 1, updated_at: now })
+        .eq('id', id)
+    )
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw new Error(failed.error.message);
+
   invalidatePublicCache();
   await logActivity('update', 'features', 'Reordered featured social posts');
   return fetchAdminFeatures();
@@ -904,7 +910,7 @@ function mapFolderFromDb(r: any): LibraryFolder {
 
 export async function fetchPublicTransparency(): Promise<TransparencyReportItem[]> {
   const cached = getCachedData<TransparencyReportItem[]>('transparency');
-  if (cached && cached.length > 0) return cached;
+  if (cached) return cached;
 
   if (isSupabaseConfigured && supabase) {
     try {
@@ -916,7 +922,7 @@ export async function fetchPublicTransparency(): Promise<TransparencyReportItem[
         .eq('status', 'published')
         .order('created_at', { ascending: false });
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         const mapped = data.map(mapTransparencyFromDb);
         setCachedData('transparency', mapped);
         return mapped;
@@ -926,7 +932,7 @@ export async function fetchPublicTransparency(): Promise<TransparencyReportItem[
     }
   }
 
-  return INITIAL_TRANSPARENCY_REPORTS;
+  return [];
 }
 
 export async function fetchAdminTransparency(): Promise<TransparencyReportItem[]> {
@@ -1045,33 +1051,80 @@ function mapTransparencyFromDb(r: any): TransparencyReportItem {
 }
 
 // =============================================================================
-// 5. ECE-SHARE INVENTORY & DUTY OFFICER CMS
+// 5. ECE-SHARE INVENTORY, BORROW/RETURN LEDGER & DUTY OFFICER CMS
 // =============================================================================
+
+function formatEceShareSchemaError(err: { code?: string; message?: string }): string {
+  const msg = err?.message || 'Database error';
+  if (
+    err?.code === '42703' ||
+    err?.code === '42P01' ||
+    msg.includes('available_quantity') ||
+    msg.includes('eceshare_loans')
+  ) {
+    return 'ECE-Share Loans migration not applied yet. Please run supabase/migrations/20261225_eceshare_loans_and_stock.sql in your Supabase SQL Editor.';
+  }
+  return msg;
+}
+
+function resolveEceShareStatus(
+  status: ItemStatus | undefined,
+  availableQuantity: number,
+  totalQuantity: number
+): { status: ItemStatus; availableQuantity: number; quantity: number } {
+  const safeTotal = Math.max(1, Math.floor(totalQuantity || 1));
+  const clampedAvail = Math.max(0, Math.min(safeTotal, Math.floor(availableQuantity)));
+
+  if (status === 'maintenance') {
+    return { status: 'maintenance', availableQuantity: clampedAvail, quantity: safeTotal };
+  }
+  return {
+    status: clampedAvail > 0 ? 'available' : 'borrowed',
+    availableQuantity: clampedAvail,
+    quantity: safeTotal,
+  };
+}
 
 export async function fetchPublicEceShareItems(): Promise<EceShareItem[]> {
   const cached = getCachedData<EceShareItem[]>('eceshare_items');
-  if (cached && cached.length > 0) return cached;
+  if (cached) return cached;
 
   if (isSupabaseConfigured && supabase) {
     try {
       const { data, error } = await supabase
         .from('eceshare_items')
         .select(
-          'id, name, code, category, status, description, quantity, specs, location, image_url, display_order, created_at'
+          'id, name, code, category, status, description, quantity, available_quantity, specs, location, image_url, display_order, created_at'
         )
         .order('display_order', { ascending: true });
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         const mapped = data.map(mapEceShareFromDb);
         setCachedData('eceshare_items', mapped);
         return mapped;
+      }
+
+      // Graceful fallback if `available_quantity` column migration has not been run yet
+      if (error && (error.code === '42703' || error.message.includes('available_quantity'))) {
+        const { data: legacyData, error: legacyErr } = await supabase
+          .from('eceshare_items')
+          .select(
+            'id, name, code, category, status, description, quantity, specs, location, image_url, display_order, created_at'
+          )
+          .order('display_order', { ascending: true });
+
+        if (!legacyErr && legacyData) {
+          const mapped = legacyData.map(mapEceShareFromDb);
+          setCachedData('eceshare_items', mapped);
+          return mapped;
+        }
       }
     } catch (e) {
       console.warn('[Supabase] Failed to fetch inventory:', e);
     }
   }
 
-  return INITIAL_ECE_SHARE_ITEMS;
+  return [];
 }
 
 export async function fetchAdminEceShareItems(): Promise<EceShareItem[]> {
@@ -1087,28 +1140,47 @@ export async function fetchAdminEceShareItems(): Promise<EceShareItem[]> {
 
 export async function createEceShareItem(data: Partial<EceShareItem>): Promise<EceShareItem> {
   const sb = requireSupabase();
-  const id = data.id || `item-${Date.now()}`;
+  const id = data.id || `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-  const dbPayload = {
+  const totalQty = Math.max(1, Number(data.quantity) || 1);
+  const initialAvail =
+    data.availableQuantity !== undefined
+      ? Number(data.availableQuantity)
+      : data.status === 'borrowed' || data.status === 'maintenance'
+      ? 0
+      : totalQty;
+
+  const resolved = resolveEceShareStatus(data.status, initialAvail, totalQty);
+
+  const dbPayload: Record<string, unknown> = {
     id,
-    name: data.name,
-    code: data.code,
+    name: data.name?.trim(),
+    code: data.code?.trim().toUpperCase(),
     category: data.category || 'Development Boards',
-    status: data.status || 'available',
-    description: data.description || null,
-    quantity: data.quantity ?? 1,
+    status: resolved.status,
+    description: data.description?.trim() || null,
+    quantity: resolved.quantity,
+    available_quantity: resolved.availableQuantity,
     specs: data.specs || [],
-    location: data.location || null,
-    image_url: data.imageUrl || null,
+    location: data.location?.trim() || null,
+    image_url: assertSafeOptionalUrl(data.imageUrl, 'Item Image URL', true) || null,
   };
 
-  const { data: inserted, error } = await sb
+  let { data: inserted, error } = await sb
     .from('eceshare_items')
     .insert(dbPayload)
     .select()
     .single();
 
-  if (error) throw new Error(error.message);
+  // Fallback for pre-migration schemas without `available_quantity`
+  if (error && (error.code === '42703' || error.message.includes('available_quantity'))) {
+    delete dbPayload.available_quantity;
+    const retry = await sb.from('eceshare_items').insert(dbPayload).select().single();
+    inserted = retry.data;
+    error = retry.error;
+  }
+
+  if (error) throw new Error(formatEceShareSchemaError(error));
   invalidatePublicCache();
   await logActivity('create', 'ece-share', data.name || id);
   return mapEceShareFromDb(inserted);
@@ -1123,24 +1195,71 @@ export async function updateEceShareItem(
     updated_at: new Date().toISOString(),
   };
 
-  if (data.name !== undefined) dbPayload.name = data.name;
-  if (data.code !== undefined) dbPayload.code = data.code;
+  if (data.name !== undefined) dbPayload.name = data.name.trim();
+  if (data.code !== undefined) dbPayload.code = data.code.trim().toUpperCase();
   if (data.category !== undefined) dbPayload.category = data.category;
-  if (data.status !== undefined) dbPayload.status = data.status;
-  if (data.description !== undefined) dbPayload.description = data.description;
-  if (data.quantity !== undefined) dbPayload.quantity = data.quantity;
+  if (data.description !== undefined) dbPayload.description = data.description.trim() || null;
   if (data.specs !== undefined) dbPayload.specs = data.specs;
-  if (data.location !== undefined) dbPayload.location = data.location;
-  if (data.imageUrl !== undefined) dbPayload.image_url = data.imageUrl;
+  if (data.location !== undefined) dbPayload.location = data.location.trim() || null;
+  if (data.imageUrl !== undefined) {
+    dbPayload.image_url = assertSafeOptionalUrl(data.imageUrl, 'Item Image URL', true) || null;
+  }
 
-  const { data: updated, error } = await sb
+  if (data.quantity !== undefined || data.availableQuantity !== undefined || data.status !== undefined) {
+    const { data: existing } = await sb
+      .from('eceshare_items')
+      .select('quantity, available_quantity, status')
+      .eq('id', id)
+      .maybeSingle();
+
+    const nextTotal = Math.max(1, Number(data.quantity ?? existing?.quantity ?? 1));
+    const currentAvail =
+      typeof existing?.available_quantity === 'number'
+        ? existing.available_quantity
+        : existing?.status === 'available'
+        ? existing?.quantity ?? 1
+        : 0;
+
+    let nextAvail =
+      data.availableQuantity !== undefined ? Number(data.availableQuantity) : currentAvail;
+
+    if (data.status === 'borrowed' && data.availableQuantity === undefined) {
+      nextAvail = 0;
+    } else if (data.status === 'available' && data.availableQuantity === undefined && nextAvail <= 0) {
+      nextAvail = nextTotal;
+    }
+
+    const resolved = resolveEceShareStatus(
+      data.status ?? (existing?.status as ItemStatus | undefined),
+      nextAvail,
+      nextTotal
+    );
+
+    dbPayload.quantity = resolved.quantity;
+    dbPayload.available_quantity = resolved.availableQuantity;
+    dbPayload.status = resolved.status;
+  }
+
+  let { data: updated, error } = await sb
     .from('eceshare_items')
     .update(dbPayload)
     .eq('id', id)
     .select()
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error && (error.code === '42703' || error.message.includes('available_quantity'))) {
+    delete dbPayload.available_quantity;
+    const retry = await sb
+      .from('eceshare_items')
+      .update(dbPayload)
+      .eq('id', id)
+      .select()
+      .single();
+    updated = retry.data;
+    error = retry.error;
+  }
+
+  if (error) throw new Error(formatEceShareSchemaError(error));
   invalidatePublicCache();
   await logActivity('update', 'ece-share', data.name || updated.name || id);
   return mapEceShareFromDb(updated);
@@ -1153,12 +1272,502 @@ export async function toggleEceShareItemStatus(
   return updateEceShareItem(id, { status });
 }
 
+export async function adjustEceShareStock(
+  id: string,
+  deltaAvailable: number
+): Promise<EceShareItem> {
+  const sb = requireSupabase();
+  const { data: existing, error: fetchErr } = await sb
+    .from('eceshare_items')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (fetchErr || !existing) {
+    throw new Error(fetchErr?.message || 'Equipment item not found.');
+  }
+
+  const totalQty = Math.max(1, Number(existing.quantity) || 1);
+  const currentAvail =
+    typeof existing.available_quantity === 'number'
+      ? existing.available_quantity
+      : existing.status === 'available'
+      ? totalQty
+      : 0;
+
+  const nextAvail = Math.max(0, Math.min(totalQty, currentAvail + deltaAvailable));
+  const nextStatus: ItemStatus =
+    existing.status === 'maintenance'
+      ? 'maintenance'
+      : nextAvail > 0
+      ? 'available'
+      : 'borrowed';
+
+  return updateEceShareItem(id, {
+    quantity: totalQty,
+    availableQuantity: nextAvail,
+    status: nextStatus,
+  });
+}
+
+export interface BulkImportSummary {
+  created: number;
+  updated: number;
+  total: number;
+}
+
+export async function bulkImportEceShareItems(
+  rows: Array<Partial<EceShareItem>>
+): Promise<BulkImportSummary> {
+  const sb = requireSupabase();
+  if (!rows.length) {
+    throw new Error('No valid equipment rows to import.');
+  }
+
+  // Fetch existing items so duplicate Asset Codes update cleanly instead of creating duplicates
+  const { data: existingRows, error: fetchErr } = await sb
+    .from('eceshare_items')
+    .select('id, code, display_order');
+
+  if (fetchErr) throw new Error(fetchErr.message);
+
+  const codeToExisting = new Map<string, { id: string; display_order: number }>();
+  let maxOrder = 0;
+  for (const r of existingRows || []) {
+    if (r.code) codeToExisting.set(String(r.code).trim().toUpperCase(), r);
+    if (typeof r.display_order === 'number' && r.display_order > maxOrder) {
+      maxOrder = r.display_order;
+    }
+  }
+
+  let created = 0;
+  let updated = 0;
+  const now = new Date().toISOString();
+  const upsertPayloads: Array<Record<string, unknown>> = [];
+  const seenCodes = new Set<string>();
+
+  rows.forEach((row, index) => {
+    const name = row.name?.trim();
+    const code = row.code?.trim().toUpperCase();
+    if (!name || !code) return;
+    if (seenCodes.has(code)) return;
+    seenCodes.add(code);
+
+    const existing = codeToExisting.get(code);
+    const totalQty = Math.max(1, Number(row.quantity) || 1);
+    const availInput =
+      row.availableQuantity !== undefined
+        ? Number(row.availableQuantity)
+        : row.status === 'borrowed' || row.status === 'maintenance'
+        ? 0
+        : totalQty;
+    const resolved = resolveEceShareStatus(row.status, availInput, totalQty);
+
+    if (existing) {
+      updated += 1;
+    } else {
+      created += 1;
+    }
+
+    upsertPayloads.push({
+      id: existing?.id || `item-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 5)}`,
+      name,
+      code,
+      category: row.category?.trim() || 'Development Boards',
+      status: resolved.status,
+      description: row.description?.trim() || null,
+      quantity: resolved.quantity,
+      available_quantity: resolved.availableQuantity,
+      specs: row.specs || [],
+      location: row.location?.trim() || null,
+      image_url: assertSafeOptionalUrl(row.imageUrl, 'Item Image URL', true) || null,
+      display_order: existing?.display_order ?? maxOrder + index + 1,
+      updated_at: now,
+    });
+  });
+
+  if (upsertPayloads.length === 0) {
+    throw new Error('No valid equipment rows with both Name and Asset Code were found.');
+  }
+
+  let { error } = await sb.from('eceshare_items').upsert(upsertPayloads, { onConflict: 'id' });
+
+  if (error && (error.code === '42703' || error.message.includes('available_quantity'))) {
+    const legacyPayloads = upsertPayloads.map(({ available_quantity: _omit, ...rest }) => rest);
+    const retry = await sb.from('eceshare_items').upsert(legacyPayloads, { onConflict: 'id' });
+    error = retry.error;
+  }
+
+  if (error) throw new Error(formatEceShareSchemaError(error));
+
+  invalidatePublicCache();
+  await logActivity(
+    'create',
+    'ece-share',
+    `Bulk import: ${created} added, ${updated} updated`
+  );
+
+  return { created, updated, total: created + updated };
+}
+
 export async function deleteEceShareItem(id: string): Promise<void> {
   const sb = requireSupabase();
   const { error } = await sb.from('eceshare_items').delete().eq('id', id);
   if (error) throw new Error(error.message);
   invalidatePublicCache();
   await logActivity('delete', 'ece-share', id);
+}
+
+// -----------------------------------------------------------------------------
+// ECE-SHARE BORROW & RETURN LEDGER (Auto-updates item availability)
+// -----------------------------------------------------------------------------
+
+export async function fetchAdminEceShareLoans(): Promise<{
+  loans: EceShareLoan[];
+  tableMissing: boolean;
+}> {
+  const sb = requireSupabase();
+  const { data, error } = await sb
+    .from('eceshare_loans')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(200);
+
+  if (error) {
+    if (error.code === '42P01' || error.message.includes('eceshare_loans')) {
+      return { loans: [], tableMissing: true };
+    }
+    throw new Error(formatEceShareSchemaError(error));
+  }
+
+  return { loans: (data || []).map(mapLoanFromDb), tableMissing: false };
+}
+
+export interface SubmitBorrowRequestInput {
+  itemId: string;
+  itemName: string;
+  itemCode: string;
+  borrowerName: string;
+  studentNumber: string;
+  borrowerEmail?: string;
+  quantity: number;
+  purpose?: string;
+  expectedReturnDate?: string;
+}
+
+/**
+ * Public-safe student borrow request submission (inserts status='pending').
+ * Availability changes only when an officer approves & releases the unit.
+ */
+export async function submitEceShareBorrowRequest(
+  input: SubmitBorrowRequestInput
+): Promise<void> {
+  const sb = requireSupabase();
+
+  const borrowerName = input.borrowerName.trim();
+  const studentNumber = input.studentNumber.trim();
+  const quantity = Math.max(1, Math.floor(Number(input.quantity) || 1));
+
+  if (borrowerName.length < 2) {
+    throw new Error('Please enter your full name.');
+  }
+  if (studentNumber.length < 4) {
+    throw new Error('Please enter a valid PUP Student Number.');
+  }
+
+  const id = `loan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const { error } = await sb.from('eceshare_loans').insert({
+    id,
+    item_id: input.itemId,
+    item_name: input.itemName,
+    item_code: input.itemCode,
+    borrower_name: borrowerName,
+    student_number: studentNumber,
+    borrower_email: input.borrowerEmail?.trim() || null,
+    quantity,
+    purpose: input.purpose?.trim() || null,
+    expected_return_date: input.expectedReturnDate?.trim() || null,
+    status: 'pending',
+  });
+
+  if (error) throw new Error(formatEceShareSchemaError(error));
+}
+
+/**
+ * Officer approves a pending borrow request & releases the apparatus.
+ * Automatically decrements `available_quantity` and updates public availability status.
+ */
+export async function approveEceShareLoan(loanId: string): Promise<void> {
+  const sb = requireSupabase();
+  const current = getStoredUser();
+
+  const { data: loan, error: loanErr } = await sb
+    .from('eceshare_loans')
+    .select('*')
+    .eq('id', loanId)
+    .single();
+
+  if (loanErr || !loan) throw new Error(loanErr?.message || 'Borrow request not found.');
+  if (loan.status !== 'pending') {
+    throw new Error(`This request is already marked as "${loan.status}".`);
+  }
+
+  const { data: item, error: itemErr } = await sb
+    .from('eceshare_items')
+    .select('*')
+    .eq('id', loan.item_id)
+    .single();
+
+  if (itemErr || !item) throw new Error('Linked apparatus item no longer exists in inventory.');
+  if (item.status === 'maintenance') {
+    throw new Error(`"${item.name}" is currently under maintenance and cannot be released.`);
+  }
+
+  const totalQty = Math.max(1, Number(item.quantity) || 1);
+  const currentAvail =
+    typeof item.available_quantity === 'number'
+      ? item.available_quantity
+      : item.status === 'available'
+      ? totalQty
+      : 0;
+
+  if (currentAvail < loan.quantity) {
+    throw new Error(
+      `Only ${currentAvail} unit(s) of "${item.name}" are currently available, but ${loan.quantity} were requested.`
+    );
+  }
+
+  const nextAvail = Math.max(0, currentAvail - loan.quantity);
+  const nextStatus: ItemStatus = nextAvail > 0 ? 'available' : 'borrowed';
+  const now = new Date().toISOString();
+
+  const { error: stockErr } = await sb
+    .from('eceshare_items')
+    .update({
+      available_quantity: nextAvail,
+      status: nextStatus,
+      updated_at: now,
+    })
+    .eq('id', item.id);
+
+  if (stockErr) throw new Error(formatEceShareSchemaError(stockErr));
+
+  const { error: updateLoanErr } = await sb
+    .from('eceshare_loans')
+    .update({
+      status: 'borrowed',
+      approved_by: current?.name || current?.email || 'Officer',
+      borrowed_at: now,
+      updated_at: now,
+    })
+    .eq('id', loanId);
+
+  if (updateLoanErr) throw new Error(formatEceShareSchemaError(updateLoanErr));
+
+  invalidatePublicCache();
+  await logActivity(
+    'update',
+    'ece-share',
+    `Released ${loan.quantity}x ${item.code} to ${loan.borrower_name} (${nextAvail}/${totalQty} left)`
+  );
+}
+
+/**
+ * Officer logs an immediate walk-in borrow directly from the Admin Desk.
+ * Automatically decrements `available_quantity` and updates public availability status.
+ */
+export async function createDirectEceShareLoan(
+  input: SubmitBorrowRequestInput & { notes?: string }
+): Promise<void> {
+  const sb = requireSupabase();
+  const current = getStoredUser();
+
+  const borrowerName = input.borrowerName.trim();
+  const studentNumber = input.studentNumber.trim();
+  const qty = Math.max(1, Math.floor(Number(input.quantity) || 1));
+
+  if (borrowerName.length < 2 || studentNumber.length < 4) {
+    throw new Error('Borrower Name and PUP Student Number are required.');
+  }
+
+  const { data: item, error: itemErr } = await sb
+    .from('eceshare_items')
+    .select('*')
+    .eq('id', input.itemId)
+    .single();
+
+  if (itemErr || !item) throw new Error('Selected apparatus item not found.');
+  if (item.status === 'maintenance') {
+    throw new Error(`"${item.name}" is under maintenance and cannot be loaned.`);
+  }
+
+  const totalQty = Math.max(1, Number(item.quantity) || 1);
+  const currentAvail =
+    typeof item.available_quantity === 'number'
+      ? item.available_quantity
+      : item.status === 'available'
+      ? totalQty
+      : 0;
+
+  if (currentAvail < qty) {
+    throw new Error(`Only ${currentAvail} unit(s) available for "${item.name}".`);
+  }
+
+  const nextAvail = Math.max(0, currentAvail - qty);
+  const nextStatus: ItemStatus = nextAvail > 0 ? 'available' : 'borrowed';
+  const now = new Date().toISOString();
+
+  const { error: stockErr } = await sb
+    .from('eceshare_items')
+    .update({
+      available_quantity: nextAvail,
+      status: nextStatus,
+      updated_at: now,
+    })
+    .eq('id', item.id);
+
+  if (stockErr) throw new Error(formatEceShareSchemaError(stockErr));
+
+  const id = `loan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const { error: insertErr } = await sb.from('eceshare_loans').insert({
+    id,
+    item_id: item.id,
+    item_name: item.name,
+    item_code: item.code,
+    borrower_name: borrowerName,
+    student_number: studentNumber,
+    borrower_email: input.borrowerEmail?.trim() || null,
+    quantity: qty,
+    purpose: input.purpose?.trim() || 'Walk-in laboratory borrow',
+    expected_return_date: input.expectedReturnDate?.trim() || null,
+    status: 'borrowed',
+    approved_by: current?.name || current?.email || 'Officer',
+    borrowed_at: now,
+    notes: input.notes?.trim() || null,
+    updated_at: now,
+  });
+
+  if (insertErr) throw new Error(formatEceShareSchemaError(insertErr));
+
+  invalidatePublicCache();
+  await logActivity(
+    'create',
+    'ece-share',
+    `Walk-in loan: ${qty}x ${item.code} to ${borrowerName} (${nextAvail}/${totalQty} left)`
+  );
+}
+
+/**
+ * Officer marks a borrowed apparatus as returned.
+ * Automatically restores `available_quantity` and sets public status back to 'available'.
+ */
+export async function markEceShareLoanReturned(loanId: string, notes?: string): Promise<void> {
+  const sb = requireSupabase();
+
+  const { data: loan, error: loanErr } = await sb
+    .from('eceshare_loans')
+    .select('*')
+    .eq('id', loanId)
+    .single();
+
+  if (loanErr || !loan) throw new Error(loanErr?.message || 'Loan record not found.');
+  if (loan.status !== 'borrowed') {
+    throw new Error(`Only active borrowed loans can be marked returned (current: "${loan.status}").`);
+  }
+
+  const { data: item } = await sb
+    .from('eceshare_items')
+    .select('*')
+    .eq('id', loan.item_id)
+    .maybeSingle();
+
+  const now = new Date().toISOString();
+
+  if (item) {
+    const totalQty = Math.max(1, Number(item.quantity) || 1);
+    const currentAvail =
+      typeof item.available_quantity === 'number'
+        ? item.available_quantity
+        : item.status === 'available'
+        ? totalQty
+        : 0;
+
+    const nextAvail = Math.min(totalQty, currentAvail + loan.quantity);
+    const nextStatus: ItemStatus =
+      item.status === 'maintenance'
+        ? 'maintenance'
+        : nextAvail > 0
+        ? 'available'
+        : 'borrowed';
+
+    const { error: stockErr } = await sb
+      .from('eceshare_items')
+      .update({
+        available_quantity: nextAvail,
+        status: nextStatus,
+        updated_at: now,
+      })
+      .eq('id', item.id);
+
+    if (stockErr) throw new Error(formatEceShareSchemaError(stockErr));
+  }
+
+  const { error: updateLoanErr } = await sb
+    .from('eceshare_loans')
+    .update({
+      status: 'returned',
+      returned_at: now,
+      notes: notes?.trim() || loan.notes || null,
+      updated_at: now,
+    })
+    .eq('id', loanId);
+
+  if (updateLoanErr) throw new Error(formatEceShareSchemaError(updateLoanErr));
+
+  invalidatePublicCache();
+  await logActivity(
+    'update',
+    'ece-share',
+    `Returned ${loan.quantity}x ${loan.item_code} from ${loan.borrower_name}`
+  );
+}
+
+/**
+ * Officer declines a pending borrow request (does not modify inventory stock).
+ */
+export async function rejectEceShareLoan(loanId: string, notes?: string): Promise<void> {
+  const sb = requireSupabase();
+  const current = getStoredUser();
+
+  const { error } = await sb
+    .from('eceshare_loans')
+    .update({
+      status: 'rejected',
+      approved_by: current?.name || current?.email || 'Officer',
+      notes: notes?.trim() || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', loanId);
+
+  if (error) throw new Error(formatEceShareSchemaError(error));
+  await logActivity('update', 'ece-share', `Declined borrow request ${loanId}`);
+}
+
+export async function deleteEceShareLoan(loanId: string): Promise<void> {
+  const sb = requireSupabase();
+  const { data: loan } = await sb
+    .from('eceshare_loans')
+    .select('status')
+    .eq('id', loanId)
+    .maybeSingle();
+
+  if (loan?.status === 'borrowed') {
+    throw new Error('Mark this active loan as Returned before deleting it so stock stays accurate.');
+  }
+
+  const { error } = await sb.from('eceshare_loans').delete().eq('id', loanId);
+  if (error) throw new Error(formatEceShareSchemaError(error));
+  await logActivity('delete', 'ece-share', `Removed loan record ${loanId}`);
 }
 
 export async function fetchDutyOfficer(): Promise<DutyOfficer> {
@@ -1229,6 +1838,14 @@ export async function updateDutyOfficer(officer: DutyOfficer): Promise<DutyOffic
 }
 
 function mapEceShareFromDb(r: any): EceShareItem {
+  const totalQty = typeof r.quantity === 'number' && r.quantity > 0 ? r.quantity : 1;
+  const availableQuantity =
+    typeof r.available_quantity === 'number'
+      ? Math.max(0, Math.min(totalQty, r.available_quantity))
+      : r.status === 'available'
+      ? totalQty
+      : 0;
+
   return {
     id: r.id,
     name: r.name,
@@ -1236,11 +1853,34 @@ function mapEceShareFromDb(r: any): EceShareItem {
     category: r.category,
     status: r.status,
     description: r.description,
-    quantity: r.quantity,
+    quantity: totalQty,
+    availableQuantity,
     specs: r.specs || [],
     location: r.location,
     imageUrl: r.image_url,
     displayOrder: r.display_order,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+function mapLoanFromDb(r: any): EceShareLoan {
+  return {
+    id: r.id,
+    itemId: r.item_id,
+    itemName: r.item_name,
+    itemCode: r.item_code,
+    borrowerName: r.borrower_name,
+    studentNumber: r.student_number,
+    borrowerEmail: r.borrower_email || undefined,
+    quantity: Number(r.quantity) || 1,
+    purpose: r.purpose || undefined,
+    expectedReturnDate: r.expected_return_date || undefined,
+    status: r.status,
+    approvedBy: r.approved_by || undefined,
+    borrowedAt: r.borrowed_at || undefined,
+    returnedAt: r.returned_at || undefined,
+    notes: r.notes || undefined,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -1319,7 +1959,7 @@ export async function fetchSafeSpaceVents(): Promise<VentSubmission[]> {
         .order('created_at', { ascending: false })
         .limit(30);
 
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         const mapped = data.map(mapVentFromDb);
         setCachedData('safe_vents', mapped);
         return mapped;
@@ -1329,7 +1969,7 @@ export async function fetchSafeSpaceVents(): Promise<VentSubmission[]> {
     }
   }
 
-  return INITIAL_VENT_MESSAGES;
+  return [];
 }
 
 export async function fetchAdminSafeSpaceVents(): Promise<VentSubmission[]> {
@@ -1844,6 +2484,50 @@ export async function fetchActivityLogs(): Promise<AdminActivityLog[]> {
     officerEmail: d.officer_email,
     timestamp: d.created_at,
   }));
+}
+
+export function computeAdminMetrics(params: {
+  announcements: Announcement[];
+  features: FeatureItem[];
+  libraryFolders: LibraryFolder[];
+  transparencyReports: TransparencyReportItem[];
+  eceShareItems: EceShareItem[];
+  activityLogs: AdminActivityLog[];
+}): AdminMetrics {
+  const { announcements, features, libraryFolders, transparencyReports, eceShareItems, activityLogs } =
+    params;
+
+  return {
+    announcements: {
+      total: announcements.length,
+      published: announcements.filter((a) => a.status === 'published').length,
+      drafts: announcements.filter((a) => a.status === 'draft').length,
+    },
+    features: {
+      total: features.length,
+      published: features.filter((f) => f.status === 'published').length,
+      drafts: features.filter((f) => f.status === 'draft').length,
+      facebook: features.filter((f) => f.platform === 'facebook').length,
+      instagram: features.filter((f) => f.platform === 'instagram').length,
+    },
+    library: {
+      totalFolders: libraryFolders.length,
+      publishedFolders: libraryFolders.filter((f) => f.status === 'published').length,
+      draftFolders: libraryFolders.filter((f) => f.status === 'draft').length,
+      totalFiles: libraryFolders.reduce((acc, f) => acc + (f.files?.length || 0), 0),
+    },
+    transparency: {
+      total: transparencyReports.length,
+      accomplishments: transparencyReports.filter((t) => t.type === 'accomplishment').length,
+      financial: transparencyReports.filter((t) => t.type === 'financial').length,
+    },
+    eceShare: {
+      totalItems: eceShareItems.length,
+      availableItems: eceShareItems.filter((s) => s.status === 'available').length,
+      borrowedItems: eceShareItems.filter((s) => s.status === 'borrowed').length,
+    },
+    recentActivity: activityLogs,
+  };
 }
 
 export async function fetchAdminMetrics(): Promise<AdminMetrics> {

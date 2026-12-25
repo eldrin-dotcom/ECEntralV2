@@ -12,9 +12,11 @@ import {
   X,
   CheckCircle2,
   RefreshCw,
+  Upload,
 } from 'lucide-react';
 import type { FeatureItem } from '../../types';
 import { parseSocialMediaUrl } from '../../services/api';
+import { uploadMedia } from '../../lib/supabase';
 
 interface AdminFeaturedPostsManagerProps {
   features: FeatureItem[];
@@ -67,6 +69,7 @@ export const AdminFeaturedPostsManager: React.FC<AdminFeaturedPostsManagerProps>
   const [parseError, setParseError] = useState('');
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   // Delete confirmation
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -139,6 +142,26 @@ export const AdminFeaturedPostsManager: React.FC<AdminFeaturedPostsManagerProps>
     }
   };
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingImage(true);
+    setFormError('');
+    try {
+      const { url: uploadedUrl, error } = await uploadMedia(file, 'features');
+      if (error) {
+        setFormError(error);
+      } else {
+        setImageUrl(uploadedUrl);
+      }
+    } catch (err: any) {
+      setFormError(err?.message || 'Failed to upload card image.');
+    } finally {
+      setIsUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) {
@@ -156,7 +179,7 @@ export const AdminFeaturedPostsManager: React.FC<AdminFeaturedPostsManagerProps>
     try {
       const payload: Partial<FeatureItem> = {
         title: displayTitle.trim(),
-        content: caption.trim() || 'Featured update from JIECEP PUP Manila Campus.',
+        content: caption.trim() || 'Featured update from JIECEP PUP Maragondon Campus.',
         displayTitle: displayTitle.trim(),
         caption: caption.trim(),
         originalUrl: url.trim(),
@@ -204,7 +227,7 @@ export const AdminFeaturedPostsManager: React.FC<AdminFeaturedPostsManagerProps>
         <div className="toolbar-info-col">
           <h3 className="toolbar-title">Featured Social Media Highlights</h3>
           <p className="toolbar-desc">
-            Seamlessly feature Facebook and Instagram posts on the homepage carousel. Paste any public post URL to generate live embeds or integrated fallback cards.
+            Manage Facebook and Instagram posts shown on the homepage carousel. Paste a public post URL to generate an embed or linked card.
           </p>
         </div>
 
@@ -480,16 +503,42 @@ export const AdminFeaturedPostsManager: React.FC<AdminFeaturedPostsManagerProps>
                 />
               </div>
 
-              {/* Thumbnail Image URL */}
+              {/* Cover Image Upload & URL */}
               <div className="form-group">
-                <label className="form-label">Card Image URL (Optional preview image)</label>
-                <input
-                  type="url"
-                  className="form-input"
-                  placeholder="https://... (or leave blank to display responsive landscape art)"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                />
+                <label className="form-label">Card Cover Image (Optional — Upload or URL)</label>
+                <div className="file-upload-box" style={{ marginBottom: '0.6rem' }}>
+                  <Upload size={18} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    disabled={isUploadingImage || isSubmitting}
+                  />
+                  <span>
+                    {isUploadingImage
+                      ? 'Compressing to WebP & uploading to Supabase Storage...'
+                      : 'Click to upload cover image (auto-compressed to WebP, max 5MB)'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <input
+                    type="url"
+                    className="form-input"
+                    placeholder="Or paste a public image URL (https://...)"
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                  />
+                  {imageUrl && (
+                    <button
+                      type="button"
+                      className="ghost-btn"
+                      style={{ flexShrink: 0 }}
+                      onClick={() => setImageUrl('')}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Interactive Preview of Embedded Card */}
@@ -501,7 +550,7 @@ export const AdminFeaturedPostsManager: React.FC<AdminFeaturedPostsManagerProps>
                       <img src={imageUrl} alt="Thumbnail Preview" />
                     ) : (
                       <div className="landscape-placeholder">
-                        <span>ECENTRAL LANDSCAPE</span>
+                        <span>JIECEP PUP-MC COVER</span>
                       </div>
                     )}
                   </div>

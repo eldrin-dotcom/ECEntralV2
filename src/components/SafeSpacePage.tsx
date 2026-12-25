@@ -1,9 +1,10 @@
 import React from 'react';
 import {
-  Sparkles,
+  Heart,
+  MessageCircle,
 } from 'lucide-react';
 import type { ThemeMode, SafeSpaceCategory, VentSubmission } from '../types';
-import { INITIAL_VENT_MESSAGES, SAFE_SPACE_CHANNELS } from '../data/safeSpaceData';
+import { SAFE_SPACE_CHANNELS } from '../data/safeSpaceData';
 import { sanitizeHttpUrl } from '../lib/sanitizeUrl';
 
 interface SafeSpacePageProps {
@@ -84,15 +85,14 @@ export const SafeSpacePage: React.FC<SafeSpacePageProps> = ({
   facebookUrl,
 }) => {
   const activeChannels = channels && channels.length > 0 ? channels : SAFE_SPACE_CHANNELS;
-  const activeVents =
-    vents && vents.length > 0
-      ? vents.filter((v) => !v.status || v.status === 'published')
-      : INITIAL_VENT_MESSAGES;
+  const activeVents = (vents || []).filter((v) => !v.status || v.status === 'published');
 
   const isRealExternalUrl = (url?: string) =>
     Boolean(url?.trim()) &&
     /^https?:\/\//i.test(url!.trim()) &&
-    !/^https?:\/\/(forms\.gle|docs\.google\.com\/forms|ngl\.link)\/?$/i.test(url!.trim());
+    !/^https?:\/\/(www\.)?(forms\.gle|docs\.google\.com\/forms|ngl\.link|facebook\.com|instagram\.com)\/?$/i.test(
+      url!.trim()
+    );
 
   const handleAction = (type: string, linkUrl?: string) => {
     if (isRealExternalUrl(linkUrl)) {
@@ -106,15 +106,17 @@ export const SafeSpacePage: React.FC<SafeSpacePageProps> = ({
       }
       onOpenConcernModal();
     } else if (type === 'ngl-anonymous') {
-      // Hybrid strategy: open in-app moderated Community Encouragement Wall modal (which also links NGL if configured)
       if (isRealExternalUrl(nglUrl) && !onOpenAnonymousModal) {
         window.open(nglUrl!.trim(), '_blank', 'noopener,noreferrer');
         return;
       }
       onOpenAnonymousModal();
     } else if (type === 'facebook') {
-      const targetFb = isRealExternalUrl(facebookUrl) ? facebookUrl!.trim() : 'https://facebook.com';
-      window.open(targetFb, '_blank', 'noopener,noreferrer');
+      if (isRealExternalUrl(facebookUrl)) {
+        window.open(facebookUrl!.trim(), '_blank', 'noopener,noreferrer');
+        return;
+      }
+      onOpenConcernModal();
     }
   };
 
@@ -185,13 +187,13 @@ export const SafeSpacePage: React.FC<SafeSpacePageProps> = ({
             className="file-link-pill"
             style={{ padding: '0.6rem 1.4rem', borderRadius: '9999px', fontSize: '0.88rem' }}
           >
-            <Sparkles size={16} /> Join the Official Safe SpaECE Discord Lounge
+            <MessageCircle size={16} /> Join the Official Safe SpaECE Discord Lounge
           </a>
         </div>
       )}
 
       {/* ======================================================================
-          SUPPORTIVE COMMUNITY WALL (Meaningful UI Enhancement)
+          SUPPORTIVE COMMUNITY WALL
           ====================================================================== */}
       <section className="safe-community-wall-section">
         <div
@@ -199,7 +201,7 @@ export const SafeSpacePage: React.FC<SafeSpacePageProps> = ({
           style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <Sparkles size={20} className="wall-header-icon" />
+            <Heart size={20} className="wall-header-icon" />
             <h3 className="wall-title">Community Encouragement Wall</h3>
           </div>
           <button
@@ -212,22 +214,38 @@ export const SafeSpacePage: React.FC<SafeSpacePageProps> = ({
           </button>
         </div>
 
-        <div className="community-wall-grid">
-          {activeVents.map((item) => (
-            <div key={item.id} className="wall-card glass-card">
-              <div className="wall-card-top">
-                <span className="wall-tag">{item.category}</span>
-                <span className="wall-date">{item.date}</span>
-              </div>
-              <p className="wall-message">"{item.message}"</p>
-              {item.mood && (
-                <div className="wall-card-bottom">
-                  <span className="wall-mood">Mood: {item.mood}</span>
+        {activeVents.length > 0 ? (
+          <div className="community-wall-grid">
+            {activeVents.map((item) => (
+              <div key={item.id} className="wall-card glass-card">
+                <div className="wall-card-top">
+                  <span className="wall-tag">{item.category}</span>
+                  <span className="wall-date">{item.date}</span>
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
+                <p className="wall-message">&ldquo;{item.message}&rdquo;</p>
+                {item.mood && (
+                  <div className="wall-card-bottom">
+                    <span className="wall-mood">Mood: {item.mood}</span>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div
+            className="glass-card"
+            style={{
+              padding: '1.5rem',
+              borderRadius: '18px',
+              textAlign: 'center',
+              color: 'var(--text-dim)',
+              fontSize: '0.9rem',
+            }}
+          >
+            No community notes have been published yet. Leave the first encouraging note for fellow
+            PUP-MC ECE students above.
+          </div>
+        )}
       </section>
     </div>
   );

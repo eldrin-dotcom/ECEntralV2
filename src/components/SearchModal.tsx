@@ -9,9 +9,6 @@ import type {
   EceShareItem,
   NavTabId,
 } from '../types';
-import { INITIAL_LESSONS } from '../data/libraryData';
-import { INITIAL_TRANSPARENCY_REPORTS } from '../data/transparencyData';
-import { INITIAL_ECE_SHARE_ITEMS } from '../data/eceShareData';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -94,12 +91,10 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 },
               ]
         )
-      : INITIAL_LESSONS;
+      : [];
 
-  const activeReports =
-    transparencyReports.length > 0 ? transparencyReports : INITIAL_TRANSPARENCY_REPORTS;
-  const activeShareItems =
-    eceShareItems.length > 0 ? eceShareItems : INITIAL_ECE_SHARE_ITEMS;
+  const activeReports = transparencyReports;
+  const activeShareItems = eceShareItems;
 
   const filteredAnnouncements = announcements.filter(
     (a) =>
@@ -308,7 +303,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
           {totalResults === 0 && (
             <div className="search-empty-notice glass-card">
-              No matches found for &ldquo;{searchQuery}&rdquo;. Try searching for &ldquo;Electronics&rdquo;, &ldquo;Calculus&rdquo;, &ldquo;Arduino&rdquo;, or &ldquo;Audit&rdquo;.
+              No matches found for &ldquo;{searchQuery}&rdquo;. Try a different keyword or browse sections from the navigation menu.
             </div>
           )}
         </div>

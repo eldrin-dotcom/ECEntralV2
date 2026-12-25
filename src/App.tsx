@@ -15,7 +15,6 @@ import type {
   SiteSettings,
   LibraryFolder,
 } from './types';
-import { INITIAL_ANNOUNCEMENTS, INITIAL_FEATURES } from './data/mockData';
 import {
   fetchPublicAnnouncements,
   fetchPublicFeatures,
@@ -35,18 +34,38 @@ import { Announcements } from './components/Announcements';
 import { Features } from './components/Features';
 import { Navbar } from './components/Navbar';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { SearchModal } from './components/SearchModal';
 import { SectionModal } from './components/SectionModal';
-import { AboutPage } from './components/AboutPage';
-import { LibraryPage } from './components/LibraryPage';
-import { TransparencyPage } from './components/TransparencyPage';
-import { EceSharePage } from './components/EceSharePage';
-import { SafeSpacePage } from './components/SafeSpacePage';
-import { TransparencyReportModal } from './components/TransparencyReportModal';
-import { EceShareModal } from './components/EceShareModal';
-import { SafeSpaceModal } from './components/SafeSpaceModal';
 
-// Code-split AdminPortal so public visitors never download the 11-module CMS chunk
+// Code-split non-Home pages, heavy modals, and AdminPortal for fast initial #home load
+const AboutPage = lazy(() =>
+  import('./components/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const LibraryPage = lazy(() =>
+  import('./components/LibraryPage').then((m) => ({ default: m.LibraryPage }))
+);
+const TransparencyPage = lazy(() =>
+  import('./components/TransparencyPage').then((m) => ({ default: m.TransparencyPage }))
+);
+const EceSharePage = lazy(() =>
+  import('./components/EceSharePage').then((m) => ({ default: m.EceSharePage }))
+);
+const SafeSpacePage = lazy(() =>
+  import('./components/SafeSpacePage').then((m) => ({ default: m.SafeSpacePage }))
+);
+const SearchModal = lazy(() =>
+  import('./components/SearchModal').then((m) => ({ default: m.SearchModal }))
+);
+const TransparencyReportModal = lazy(() =>
+  import('./components/TransparencyReportModal').then((m) => ({
+    default: m.TransparencyReportModal,
+  }))
+);
+const EceShareModal = lazy(() =>
+  import('./components/EceShareModal').then((m) => ({ default: m.EceShareModal }))
+);
+const SafeSpaceModal = lazy(() =>
+  import('./components/SafeSpaceModal').then((m) => ({ default: m.SafeSpaceModal }))
+);
 const AdminPortal = lazy(() =>
   import('./components/admin/AdminPortal').then((m) => ({ default: m.AdminPortal }))
 );
@@ -122,30 +141,9 @@ export const App: React.FC = () => {
   const [isBorrowModalOpen, setIsBorrowModalOpen] = useState(false);
   const [safeSpaceModalMode, setSafeSpaceModalMode] = useState<'concern' | 'anonymous' | null>(null);
 
-  // Live Content States
-  const [announcements, setAnnouncements] = useState<Announcement[]>(() => {
-    const saved = localStorage.getItem('ecentral_announcements');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        console.error('Failed to parse cached announcements', e);
-      }
-    }
-    return INITIAL_ANNOUNCEMENTS;
-  });
-
-  const [features, setFeatures] = useState<FeatureItem[]>(() => {
-    const saved = localStorage.getItem('ecentral_features');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        console.error('Failed to parse cached features', e);
-      }
-    }
-    return INITIAL_FEATURES;
-  });
+  // Live Content States (initialized empty — never displays fabricated placeholder records)
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [features, setFeatures] = useState<FeatureItem[]>([]);
 
   const [libraryFolders, setLibraryFolders] = useState<LibraryFolder[]>([]);
   const [transparencyReports, setTransparencyReports] = useState<TransparencyReportItem[]>([]);
@@ -169,13 +167,11 @@ export const App: React.FC = () => {
         fetchSiteSettings(),
       ]);
 
-      if (liveAnnouncements && liveAnnouncements.length > 0) {
+      if (liveAnnouncements) {
         setAnnouncements(liveAnnouncements);
-        localStorage.setItem('ecentral_announcements', JSON.stringify(liveAnnouncements));
       }
-      if (liveFeatures && liveFeatures.length > 0) {
+      if (liveFeatures) {
         setFeatures(liveFeatures);
-        localStorage.setItem('ecentral_features', JSON.stringify(liveFeatures));
       }
       if (liveSettings) setSiteSettings(liveSettings);
     } catch (err) {
@@ -333,7 +329,14 @@ export const App: React.FC = () => {
 
       {/* Central Watermark Emblem (JIECEP Hexagonal Badge) */}
       <div className="center-watermark" aria-hidden="true">
-        <img src="/LogoJIECEP.png" alt="JIECEP PUP Maragondon Campus Seal" />
+        <img
+          src="/LogoJIECEP.png"
+          alt="JIECEP PUP Maragondon Campus Seal"
+          width={448}
+          height={448}
+          loading="lazy"
+          decoding="async"
+        />
       </div>
 
       {/* PC & Mobile Floating Navigation System */}
@@ -392,105 +395,141 @@ export const App: React.FC = () => {
           )}
 
           {/* 2. E-LIBRARY TAB (Inline Google Drive Preview — No Modal) */}
-          {activeTab === 'library' && (
-            <LibraryPage
-              theme={theme}
-              selectedLesson={selectedLesson}
-              onSelectLesson={(lesson) => setSelectedLesson(lesson)}
-              searchQuery={searchQuery}
-              publishedFolders={libraryFolders}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="page-suspense-fallback" role="status">
+                <span className="embed-loading-spinner" />
+                <span>Loading section...</span>
+              </div>
+            }
+          >
+            {activeTab === 'library' && (
+              <LibraryPage
+                theme={theme}
+                selectedLesson={selectedLesson}
+                onSelectLesson={(lesson) => setSelectedLesson(lesson)}
+                searchQuery={searchQuery}
+                publishedFolders={libraryFolders}
+              />
+            )}
 
-          {/* 3. TRANSPARENCE REPORT TAB */}
-          {activeTab === 'transparence' && (
-            <TransparencyPage
-              theme={theme}
-              onSelectReport={(report) => setSelectedReport(report)}
-              searchQuery={searchQuery}
-              reports={transparencyReports}
-            />
-          )}
+            {/* 3. TRANSPARENCE REPORT TAB */}
+            {activeTab === 'transparence' && (
+              <TransparencyPage
+                theme={theme}
+                onSelectReport={(report) => setSelectedReport(report)}
+                searchQuery={searchQuery}
+                reports={transparencyReports}
+              />
+            )}
 
-          {/* 4. ECE-SHARE COMMUNITY TAB */}
-          {activeTab === 'ece-share' && (
-            <EceSharePage
-              theme={theme}
-              onSelectItem={(item) => setSelectedEceShareItem(item)}
-              onOpenBorrowModal={() => setIsBorrowModalOpen(true)}
-              borrowFormUrl={siteSettings?.borrowFormUrl}
-              searchQuery={searchQuery}
-              items={eceShareItems}
-              dutyOfficer={dutyOfficer}
-            />
-          )}
+            {/* 4. ECE-SHARE COMMUNITY TAB */}
+            {activeTab === 'ece-share' && (
+              <EceSharePage
+                theme={theme}
+                onSelectItem={(item) => setSelectedEceShareItem(item)}
+                onOpenBorrowModal={() => setIsBorrowModalOpen(true)}
+                borrowFormUrl={siteSettings?.borrowFormUrl}
+                searchQuery={searchQuery}
+                items={eceShareItems}
+                dutyOfficer={dutyOfficer}
+              />
+            )}
 
-          {/* 5. SAFE SPA-ECE TAB */}
-          {activeTab === 'safe-spaece' && (
-            <SafeSpacePage
-              theme={theme}
-              onOpenConcernModal={() => setSafeSpaceModalMode('concern')}
-              onOpenAnonymousModal={() => setSafeSpaceModalMode('anonymous')}
-              channels={safeChannels}
-              vents={safeVents}
-              discordUrl={siteSettings?.discordUrl}
-              safeSpaceFormUrl={siteSettings?.safeSpaceFormUrl}
-              nglUrl={siteSettings?.nglUrl}
-              facebookUrl={siteSettings?.facebookUrl}
-            />
-          )}
+            {/* 5. SAFE SPA-ECE TAB */}
+            {activeTab === 'safe-spaece' && (
+              <SafeSpacePage
+                theme={theme}
+                onOpenConcernModal={() => setSafeSpaceModalMode('concern')}
+                onOpenAnonymousModal={() => setSafeSpaceModalMode('anonymous')}
+                channels={safeChannels}
+                vents={safeVents}
+                discordUrl={siteSettings?.discordUrl}
+                safeSpaceFormUrl={siteSettings?.safeSpaceFormUrl}
+                nglUrl={siteSettings?.nglUrl}
+                facebookUrl={siteSettings?.facebookUrl}
+              />
+            )}
 
-          {/* 6. ABOUT US TAB */}
-          {activeTab === 'about' && (
-            <AboutPage
-              theme={theme}
-              onNavigateHome={() => navigateToTab('home')}
-              orgInfo={orgInfo}
-              officers={officers}
-              contacts={
-                siteSettings
-                  ? {
-                      email: siteSettings.email,
-                      facebook: siteSettings.facebookName,
-                      facebookUrl: siteSettings.facebookUrl,
-                      instagram: siteSettings.instagramName,
-                      instagramUrl: siteSettings.instagramUrl,
-                    }
-                  : undefined
-              }
-            />
-          )}
+            {/* 6. ABOUT US TAB */}
+            {activeTab === 'about' && (
+              <AboutPage
+                theme={theme}
+                onNavigateHome={() => navigateToTab('home')}
+                orgInfo={orgInfo}
+                officers={officers}
+                contacts={
+                  siteSettings
+                    ? {
+                        email: siteSettings.email,
+                        facebook: siteSettings.facebookName,
+                        facebookUrl: siteSettings.facebookUrl,
+                        instagram: siteSettings.instagramName,
+                        instagramUrl: siteSettings.instagramUrl,
+                      }
+                    : undefined
+                }
+              />
+            )}
+          </Suspense>
         </ErrorBoundary>
       </main>
 
       {/* ==================== INTERACTIVE DETAIL MODALS ==================== */}
 
-      {/* Transparency Report Modal */}
-      <TransparencyReportModal
-        report={selectedReport}
-        onClose={() => setSelectedReport(null)}
-      />
+      {/* Lazy Modals: chunks only download when actually opened */}
+      <Suspense fallback={null}>
+        {selectedReport && (
+          <TransparencyReportModal
+            report={selectedReport}
+            onClose={() => setSelectedReport(null)}
+          />
+        )}
 
-      {/* ECE-Share Item & Borrow Requisition Modal */}
-      <EceShareModal
-        item={selectedEceShareItem}
-        isOpenRequestForm={isBorrowModalOpen}
-        borrowFormUrl={siteSettings?.borrowFormUrl}
-        returnFormUrl={siteSettings?.returnFormUrl}
-        dutyOfficer={dutyOfficer}
-        onClose={() => {
-          setSelectedEceShareItem(null);
-          setIsBorrowModalOpen(false);
-        }}
-      />
+        {(selectedEceShareItem || isBorrowModalOpen) && (
+          <EceShareModal
+            item={selectedEceShareItem}
+            allItems={eceShareItems}
+            isOpenRequestForm={isBorrowModalOpen}
+            borrowFormUrl={siteSettings?.borrowFormUrl}
+            returnFormUrl={siteSettings?.returnFormUrl}
+            dutyOfficer={dutyOfficer}
+            onClose={() => {
+              setSelectedEceShareItem(null);
+              setIsBorrowModalOpen(false);
+            }}
+          />
+        )}
 
-      {/* Safe SpaECE Concern / Anonymous Venting Modal */}
-      <SafeSpaceModal
-        mode={safeSpaceModalMode}
-        safeSpaceFormUrl={siteSettings?.safeSpaceFormUrl}
-        nglUrl={siteSettings?.nglUrl}
-        onClose={() => setSafeSpaceModalMode(null)}
-      />
+        {safeSpaceModalMode && (
+          <SafeSpaceModal
+            mode={safeSpaceModalMode}
+            safeSpaceFormUrl={siteSettings?.safeSpaceFormUrl}
+            nglUrl={siteSettings?.nglUrl}
+            onClose={() => setSafeSpaceModalMode(null)}
+          />
+        )}
+
+        {isSearchOpen && (
+          <SearchModal
+            isOpen={isSearchOpen}
+            onClose={() => setIsSearchOpen(false)}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            announcements={announcements}
+            features={features}
+            libraryFolders={libraryFolders}
+            transparencyReports={transparencyReports}
+            eceShareItems={eceShareItems}
+            onSelectAnnouncement={(ann) => setSelectedAnnouncement(ann)}
+            onSelectFeature={(feat) => setSelectedFeature(feat)}
+            onSelectLesson={(lesson) => setSelectedLesson(lesson)}
+            onSelectReport={(report) => setSelectedReport(report)}
+            onSelectItem={(item) => setSelectedEceShareItem(item)}
+            onNavigateTab={(tab) => navigateToTab(tab)}
+          />
+        )}
+      </Suspense>
 
       {/* Announcements & Features Modal */}
       <SectionModal
@@ -506,25 +545,6 @@ export const App: React.FC = () => {
         }}
       />
 
-      {/* Universal Search Modal */}
-      <SearchModal
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        announcements={announcements}
-        features={features}
-        libraryFolders={libraryFolders}
-        transparencyReports={transparencyReports}
-        eceShareItems={eceShareItems}
-        onSelectAnnouncement={(ann) => setSelectedAnnouncement(ann)}
-        onSelectFeature={(feat) => setSelectedFeature(feat)}
-        onSelectLesson={(lesson) => setSelectedLesson(lesson)}
-        onSelectReport={(report) => setSelectedReport(report)}
-        onSelectItem={(item) => setSelectedEceShareItem(item)}
-        onNavigateTab={(tab) => navigateToTab(tab)}
-      />
-
       {/* ==================== LAZY-LOADED ADMIN CMS PORTAL ==================== */}
       {isAdminOpen && (
         <ErrorBoundary
@@ -533,14 +553,13 @@ export const App: React.FC = () => {
         >
           <Suspense
             fallback={
-              <div className="admin-portal-wrapper">
-                <div className="admin-auth-overlay">
-                  <div className="admin-auth-card glass-card" style={{ padding: '2.5rem 2rem' }}>
-                    <h3 style={{ margin: '0 0 0.4rem' }}>Loading Officer Portal...</h3>
-                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-dim)' }}>
-                      Preparing ECENTRAL Content Management System.
-                    </p>
-                  </div>
+              <div className="admin-lazy-overlay">
+                <div className="glass-card" style={{ padding: '2.2rem 2rem', textAlign: 'center', maxWidth: 380 }}>
+                  <span className="embed-loading-spinner" style={{ display: 'inline-block', marginBottom: '0.8rem' }} />
+                  <h3 style={{ margin: '0 0 0.4rem' }}>Loading Officer Portal...</h3>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-dim)' }}>
+                    Preparing ECENTRAL Content Management System.
+                  </p>
                 </div>
               </div>
             }

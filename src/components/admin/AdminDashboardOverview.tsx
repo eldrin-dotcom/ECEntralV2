@@ -10,10 +10,10 @@ import {
   ShieldCheck,
   Server,
   Layers,
+  FileText,
+  Wrench,
+  History,
   HardDrive,
-  Cloud,
-  Zap,
-  Database,
 } from 'lucide-react';
 import type { AdminMetrics } from '../../types';
 import { isSupabaseConfigured } from '../../lib/supabase';
@@ -173,107 +173,125 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({
         </div>
       </div>
 
-      {/* Cloud & Free-Tier Optimization Health Banner */}
+      {/* Live Module Coverage Summary (computed strictly from live Supabase records) */}
       <div className="admin-section-box glass-card cloud-health-box">
         <div className="section-box-header">
           <div className="header-icon-title">
-            <Cloud size={18} className="header-icon" style={{ color: '#4FC3F7' }} />
-            <h3>Cloud Infrastructure & Free-Tier Health Monitor</h3>
+            <Layers size={18} className="header-icon" style={{ color: '#4FC3F7' }} />
+            <h3>Live Content Summary</h3>
           </div>
-          <span className="activity-count-badge" style={{ color: '#69F0AE', borderColor: 'rgba(105, 240, 174, 0.3)' }}>
-            100% Free Tier Compliant
-          </span>
+          <span className="activity-count-badge">Synced from Supabase</span>
         </div>
 
         <div className="cloud-health-grid">
-          {/* Health Card 1: Supabase Database */}
-          <div className="cloud-health-card">
+          <div
+            className="cloud-health-card"
+            style={{ cursor: 'pointer' }}
+            onClick={() => onNavigateTab('transparency')}
+            role="button"
+            tabIndex={0}
+          >
             <div className="cloud-card-header">
-              <Database size={18} style={{ color: '#4FC3F7' }} />
-              <span className="cloud-card-title">Supabase Database</span>
-              <span className="cloud-card-tag safe">500 MB Cap</span>
+              <FileText size={18} style={{ color: '#4FC3F7' }} />
+              <span className="cloud-card-title">TransparEnCE Reports</span>
             </div>
             <div className="cloud-card-body">
               <div className="cloud-stat-row">
-                <span className="stat-name">Structured Tables:</span>
-                <span className="stat-val">10 Relational Tables</span>
+                <span className="stat-name">Total Records:</span>
+                <span className="stat-val">{metrics?.transparency?.total ?? 0}</span>
               </div>
               <div className="cloud-stat-row">
-                <span className="stat-name">Storage Strategy:</span>
-                <span className="stat-val">PostgreSQL (Metadata Only)</span>
+                <span className="stat-name">Accomplishments:</span>
+                <span className="stat-val">{metrics?.transparency?.accomplishments ?? 0}</span>
               </div>
               <div className="cloud-stat-row">
-                <span className="stat-name">Growth Control:</span>
-                <span className="stat-val">Auto-Prune Trigger (200 Logs)</span>
+                <span className="stat-name">Financial Audits:</span>
+                <span className="stat-val">{metrics?.transparency?.financial ?? 0}</span>
               </div>
             </div>
           </div>
 
-          {/* Health Card 2: Google Drive Storage */}
-          <div className="cloud-health-card">
+          <div
+            className="cloud-health-card"
+            style={{ cursor: 'pointer' }}
+            onClick={() => onNavigateTab('ece-share')}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="cloud-card-header">
+              <Wrench size={18} style={{ color: '#FFD54F' }} />
+              <span className="cloud-card-title">ECE-Share Inventory</span>
+            </div>
+            <div className="cloud-card-body">
+              <div className="cloud-stat-row">
+                <span className="stat-name">Tracked Apparatus:</span>
+                <span className="stat-val">{metrics?.eceShare?.totalItems ?? 0}</span>
+              </div>
+              <div className="cloud-stat-row">
+                <span className="stat-name">Available:</span>
+                <span className="stat-val">{metrics?.eceShare?.availableItems ?? 0}</span>
+              </div>
+              <div className="cloud-stat-row">
+                <span className="stat-name">Borrowed:</span>
+                <span className="stat-val">{metrics?.eceShare?.borrowedItems ?? 0}</span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="cloud-health-card"
+            style={{ cursor: 'pointer' }}
+            onClick={() => onNavigateTab('library')}
+            role="button"
+            tabIndex={0}
+          >
             <div className="cloud-card-header">
               <HardDrive size={18} style={{ color: '#81C784' }} />
-              <span className="cloud-card-title">Google Drive E-Library</span>
-              <span className="cloud-card-tag safe">0 Bytes on Supabase</span>
+              <span className="cloud-card-title">E-Library Catalog</span>
             </div>
             <div className="cloud-card-body">
               <div className="cloud-stat-row">
-                <span className="stat-name">Educational Files:</span>
-                <span className="stat-val">{totalFiles} Synced Files</span>
+                <span className="stat-name">Published Folders:</span>
+                <span className="stat-val">{folderCount}</span>
               </div>
               <div className="cloud-stat-row">
-                <span className="stat-name">Storage Location:</span>
-                <span className="stat-val">Google Drive Folders</span>
+                <span className="stat-name">Draft Folders:</span>
+                <span className="stat-val">{metrics?.library.draftFolders ?? 0}</span>
               </div>
               <div className="cloud-stat-row">
-                <span className="stat-name">Sync Engine:</span>
-                <span className="stat-val">Drive REST API v3</span>
+                <span className="stat-name">Indexed Drive Files:</span>
+                <span className="stat-val">{totalFiles}</span>
               </div>
             </div>
           </div>
 
-          {/* Health Card 3: Supabase Media Storage */}
-          <div className="cloud-health-card">
+          <div
+            className="cloud-health-card"
+            style={{ cursor: 'pointer' }}
+            onClick={() => onNavigateTab('logs')}
+            role="button"
+            tabIndex={0}
+          >
             <div className="cloud-card-header">
-              <Server size={18} style={{ color: '#BA68C8' }} />
-              <span className="cloud-card-title">Media Storage (`ecentral-media`)</span>
-              <span className="cloud-card-tag safe">1 GB Free Cap</span>
+              <History size={18} style={{ color: '#BA68C8' }} />
+              <span className="cloud-card-title">Activity Audit Trail</span>
             </div>
             <div className="cloud-card-body">
               <div className="cloud-stat-row">
-                <span className="stat-name">Compression:</span>
-                <span className="stat-val">Client WebP (Canvas ~150KB)</span>
+                <span className="stat-name">Recent Actions:</span>
+                <span className="stat-val">{recentLogs.length}</span>
               </div>
               <div className="cloud-stat-row">
-                <span className="stat-name">File Guard:</span>
-                <span className="stat-val">5 MB Max Asset Size</span>
+                <span className="stat-name">FB / IG Posts:</span>
+                <span className="stat-val">
+                  {metrics?.features.facebook ?? 0} FB / {metrics?.features.instagram ?? 0} IG
+                </span>
               </div>
               <div className="cloud-stat-row">
-                <span className="stat-name">Assets Allowed:</span>
-                <span className="stat-val">Announcement & Officer Photos</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Health Card 4: Egress Cache */}
-          <div className="cloud-health-card">
-            <div className="cloud-card-header">
-              <Zap size={18} style={{ color: '#FFD54F' }} />
-              <span className="cloud-card-title">Egress Bandwidth Guard</span>
-              <span className="cloud-card-tag safe">2 GB/mo Safe</span>
-            </div>
-            <div className="cloud-card-body">
-              <div className="cloud-stat-row">
-                <span className="stat-name">Client Cache:</span>
-                <span className="stat-val">5-Min sessionStorage TTL</span>
-              </div>
-              <div className="cloud-stat-row">
-                <span className="stat-name">Query Optimization:</span>
-                <span className="stat-val">Selective Columns</span>
-              </div>
-              <div className="cloud-stat-row">
-                <span className="stat-name">Egress Savings:</span>
-                <span className="stat-val">&gt;90% Scan Reduction</span>
+                <span className="stat-name">Backend:</span>
+                <span className="stat-val">
+                  {isSupabaseConfigured ? 'Supabase PostgreSQL' : 'Not Configured'}
+                </span>
               </div>
             </div>
           </div>

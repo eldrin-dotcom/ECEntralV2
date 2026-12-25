@@ -52,12 +52,27 @@ export const Announcements: React.FC<AnnouncementsProps> = ({
     setTouchStartY(null);
   };
 
-  const active = announcements[currentIndex] || {
-    id: 'empty',
-    title: 'TITLE',
-    content: 'content',
-    date: '',
-  };
+  const active = announcements[currentIndex];
+
+  if (!active) {
+    return (
+      <section className="announcements-module" aria-label="Announcements">
+        <div className="section-header">
+          <h2 className="section-title">ANNOUNCEMENTS</h2>
+        </div>
+        <div className="announcement-row-pc">
+          <div className="announcement-pill-pc" style={{ cursor: 'default' }}>
+            <div className="announcement-content-area">
+              <h3 className="announcement-title">NO ANNOUNCEMENTS POSTED YET</h3>
+              <p className="announcement-snippet">
+                Official JIECEP PUP-MC memos, event schedules, and chapter advisories will appear here once published.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="announcements-module" aria-label="Announcements">

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import '../../styles/admin.css';
 import {
   LayoutDashboard,
   Megaphone,
@@ -30,6 +31,7 @@ import type {
   LibraryFolder,
   TransparencyReportItem,
   EceShareItem,
+  EceShareLoan,
   DutyOfficer,
   SafeSpaceCategory,
   VentSubmission,
@@ -46,7 +48,7 @@ import { supabase } from '../../lib/supabase';
 import {
   checkSession,
   logoutOfficer,
-  fetchAdminMetrics,
+  computeAdminMetrics,
   fetchAdminAnnouncements,
   createAnnouncement,
   updateAnnouncement,
@@ -73,7 +75,15 @@ import {
   createEceShareItem,
   updateEceShareItem,
   toggleEceShareItemStatus,
+  adjustEceShareStock,
+  bulkImportEceShareItems,
   deleteEceShareItem,
+  fetchAdminEceShareLoans,
+  approveEceShareLoan,
+  markEceShareLoanReturned,
+  rejectEceShareLoan,
+  createDirectEceShareLoan,
+  deleteEceShareLoan,
   fetchDutyOfficer,
   updateDutyOfficer,
   fetchSafeSpaceChannels,
@@ -158,6 +168,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [libraryFolders, setLibraryFolders] = useState<LibraryFolder[]>([]);
   const [transparencyReports, setTransparencyReports] = useState<TransparencyReportItem[]>([]);
   const [eceShareItems, setEceShareItems] = useState<EceShareItem[]>([]);
+  const [eceShareLoans, setEceShareLoans] = useState<EceShareLoan[]>([]);
+  const [loansTableMissing, setLoansTableMissing] = useState(false);
   const [dutyOfficer, setDutyOfficer] = useState<DutyOfficer>(CURRENT_DUTY_OFFICER);
   const [safeChannels, setSafeChannels] = useState<SafeSpaceCategory[]>([]);
   const [safeVents, setSafeVents] = useState<VentSubmission[]>([]);
@@ -208,12 +220,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const loadAdminData = useCallback(async () => {
     try {
       const [
-        m,
         ann,
         feat,
         lib,
         trans,
         share,
+        loansResult,
         duty,
         chan,
         vents,
@@ -224,12 +236,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         users,
         logs,
       ] = await Promise.all([
-        fetchAdminMetrics(),
         fetchAdminAnnouncements(),
         fetchAdminFeatures(),
         fetchAdminLibraryFolders(),
         fetchAdminTransparency(),
         fetchAdminEceShareItems(),
+        fetchAdminEceShareLoans().catch(() => ({ loans: [] as EceShareLoan[], tableMissing: true })),
         fetchDutyOfficer(),
         fetchSafeSpaceChannels(),
         fetchAdminSafeSpaceVents(),
@@ -241,12 +253,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         fetchActivityLogs(),
       ]);
 
-      setMetrics(m);
+      setMetrics(
+        computeAdminMetrics({
+          announcements: ann,
+          features: feat,
+          libraryFolders: lib,
+          transparencyReports: trans,
+          eceShareItems: share,
+          activityLogs: logs,
+        })
+      );
       setAnnouncements(ann);
       setFeatures(feat);
       setLibraryFolders(lib);
       setTransparencyReports(trans);
       setEceShareItems(share);
+      setEceShareLoans(loansResult.loans);
+      setLoansTableMissing(loansResult.tableMissing);
       setDutyOfficer(duty);
       setSafeChannels(chan);
       setSafeVents(vents);
@@ -546,8 +569,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             >
               <Wrench size={18} className="nav-icon" />
               <span className="nav-label">ECE-Share Equipment</span>
-              {eceShareItems.length > 0 && (
-                <span className="nav-count-badge">{eceShareItems.length}</span>
+              {eceShareLoans.some((l) => l.status === 'pending') ? (
+                <span
+                  className="nav-count-badge"
+                  style={{ background: 'rgba(255, 193, 7, 0.25)', color: '#ffd54f' }}
+                  title="Pending student borrow requests"
+                >
+                  {eceShareLoans.filter((l) => l.status === 'pending').length}
+                </span>
+              ) : (
+                eceShareItems.length > 0 && (
+                  <span className="nav-count-badge">{eceShareItems.length}</span>
+                )
               )}
             </button>
 
@@ -891,6 +924,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           {activeTab === 'ece-share' && (
             <AdminEceShareManager
               items={eceShareItems}
+              loans={eceShareLoans}
+              loansTableMissing={loansTableMissing}
               dutyOfficer={dutyOfficer}
               onCreateItem={async (data) => {
                 const itm = await createEceShareItem(data);
@@ -913,6 +948,24 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 showToast(`Apparatus status changed to ${status}.`);
                 return itm;
               }}
+              onAdjustStock={async (id, delta) => {
+                const itm = await adjustEceShareStock(id, delta);
+                await loadAdminData();
+                onContentUpdated?.();
+                showToast(
+                  `Live stock updated: ${itm.availableQuantity ?? 0}/${itm.quantity ?? 1} available.`
+                );
+                return itm;
+              }}
+              onBulkImport={async (rows) => {
+                const summary = await bulkImportEceShareItems(rows);
+                await loadAdminData();
+                onContentUpdated?.();
+                showToast(
+                  `Imported ${summary.total} items (${summary.created} added, ${summary.updated} updated).`
+                );
+                return summary;
+              }}
               onDeleteItem={async (id) => {
                 await deleteEceShareItem(id);
                 await loadAdminData();
@@ -925,6 +978,34 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 onContentUpdated?.();
                 showToast('Laboratory custodian schedule updated.');
                 return updated;
+              }}
+              onApproveLoan={async (loanId) => {
+                await approveEceShareLoan(loanId);
+                await loadAdminData();
+                onContentUpdated?.();
+                showToast('Equipment released — public stock availability updated automatically.');
+              }}
+              onMarkLoanReturned={async (loanId) => {
+                await markEceShareLoanReturned(loanId);
+                await loadAdminData();
+                onContentUpdated?.();
+                showToast('Equipment marked returned — public stock restored automatically.');
+              }}
+              onRejectLoan={async (loanId) => {
+                await rejectEceShareLoan(loanId);
+                await loadAdminData();
+                showToast('Borrow request declined.');
+              }}
+              onCreateDirectLoan={async (input) => {
+                await createDirectEceShareLoan(input);
+                await loadAdminData();
+                onContentUpdated?.();
+                showToast('Walk-in loan recorded — public stock updated automatically.');
+              }}
+              onDeleteLoan={async (loanId) => {
+                await deleteEceShareLoan(loanId);
+                await loadAdminData();
+                showToast('Loan history entry removed.');
               }}
               isOpenCreateModal={isCreateItemOpen}
               onOpenCreateModal={() => setIsCreateItemOpen(true)}

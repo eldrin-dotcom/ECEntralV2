@@ -46,6 +46,28 @@ export const Features: React.FC<FeaturesProps> = ({
   // On desktop, display the 4 carousel items.
   const displayFeatures = isMobile ? features : visibleFeatures;
 
+  if (features.length === 0) {
+    return (
+      <section className="features-module" aria-label="Features">
+        <div className="section-header">
+          <h2 className="section-title">FEATURES</h2>
+        </div>
+        <div
+          className="glass-card"
+          style={{
+            padding: '1.5rem 1.75rem',
+            borderRadius: '22px',
+            textAlign: 'center',
+            color: 'var(--text-dim)',
+            fontSize: '0.9rem',
+          }}
+        >
+          No featured highlights published yet. Official JIECEP PUP-MC Facebook and Instagram posts will appear here once added.
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="features-module" aria-label="Features">
       <div className="section-header">

@@ -1,12 +1,12 @@
 import type { EceShareItem, DutyOfficer } from '../types';
 
 export const CURRENT_DUTY_OFFICER: DutyOfficer = {
-  name: 'Engr. Kenneth D. Morales',
-  role: 'Laboratory Custodian & Equipment Head',
-  yearLevel: '4th Year ECE Officer',
-  dutyDate: 'TODAY: Mon-Fri Duty Schedule',
-  hours: '8:30 AM – 5:00 PM',
-  location: 'Room 302, ECE Laboratory & Tool Center',
+  name: 'Not yet assigned',
+  role: 'Laboratory Custodian',
+  yearLevel: 'JIECEP PUP-MC',
+  dutyDate: 'Schedule pending',
+  hours: 'Coordinate with JIECEP officers',
+  location: 'ECE Laboratory, PUP Maragondon Campus',
 };
 
 export const INITIAL_ECE_SHARE_ITEMS: EceShareItem[] = [

@@ -191,6 +191,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                           src={officer.imageUrl || '/LogoJIECEP.png'}
                           alt={officer.name}
                           className="member-avatar-img"
+                          width={68}
+                          height={68}
+                          loading="lazy"
+                          decoding="async"
                         />
                       </div>
                       <div className="member-info">
@@ -257,6 +261,10 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                           src={member.imageUrl || '/LogoJIECEP.png'}
                           alt={member.name}
                           className="member-avatar-img"
+                          width={68}
+                          height={68}
+                          loading="lazy"
+                          decoding="async"
                         />
                       </div>
                       <div className="member-info">
@@ -318,38 +326,78 @@ export const AboutPage: React.FC<AboutPageProps> = ({
               </a>
 
               {/* Facebook */}
-              <a
-                href={sanitizeHttpUrl(currentContacts.facebookUrl) || 'https://facebook.com'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="contact-pill glass-card"
-                title="Facebook Official Page"
-              >
-                <div className="contact-pill-icon">
-                  <FacebookIcon />
-                </div>
-                <div className="contact-pill-text">
-                  <span className="contact-label">FACEBOOK</span>
-                  <span className="contact-value">{currentContacts.facebook}</span>
-                </div>
-              </a>
+              {(() => {
+                const safeFb = sanitizeHttpUrl(currentContacts.facebookUrl);
+                const isConfiguredFb =
+                  Boolean(safeFb) && !/^https?:\/\/(www\.)?facebook\.com\/?$/i.test(safeFb!);
+                if (isConfiguredFb && safeFb) {
+                  return (
+                    <a
+                      href={safeFb}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="contact-pill glass-card"
+                      title="Facebook Official Page"
+                    >
+                      <div className="contact-pill-icon">
+                        <FacebookIcon />
+                      </div>
+                      <div className="contact-pill-text">
+                        <span className="contact-label">FACEBOOK</span>
+                        <span className="contact-value">{currentContacts.facebook}</span>
+                      </div>
+                    </a>
+                  );
+                }
+                return (
+                  <div className="contact-pill glass-card" style={{ cursor: 'default' }}>
+                    <div className="contact-pill-icon">
+                      <FacebookIcon />
+                    </div>
+                    <div className="contact-pill-text">
+                      <span className="contact-label">FACEBOOK</span>
+                      <span className="contact-value">{currentContacts.facebook}</span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Instagram */}
-              <a
-                href={sanitizeHttpUrl(currentContacts.instagramUrl) || 'https://instagram.com'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="contact-pill glass-card"
-                title="Instagram Official Page"
-              >
-                <div className="contact-pill-icon">
-                  <InstagramIcon />
-                </div>
-                <div className="contact-pill-text">
-                  <span className="contact-label">INSTAGRAM</span>
-                  <span className="contact-value">{currentContacts.instagram}</span>
-                </div>
-              </a>
+              {(() => {
+                const safeIg = sanitizeHttpUrl(currentContacts.instagramUrl);
+                const isConfiguredIg =
+                  Boolean(safeIg) && !/^https?:\/\/(www\.)?instagram\.com\/?$/i.test(safeIg!);
+                if (isConfiguredIg && safeIg) {
+                  return (
+                    <a
+                      href={safeIg}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="contact-pill glass-card"
+                      title="Instagram Official Page"
+                    >
+                      <div className="contact-pill-icon">
+                        <InstagramIcon />
+                      </div>
+                      <div className="contact-pill-text">
+                        <span className="contact-label">INSTAGRAM</span>
+                        <span className="contact-value">{currentContacts.instagram}</span>
+                      </div>
+                    </a>
+                  );
+                }
+                return (
+                  <div className="contact-pill glass-card" style={{ cursor: 'default' }}>
+                    <div className="contact-pill-icon">
+                      <InstagramIcon />
+                    </div>
+                    <div className="contact-pill-text">
+                      <span className="contact-label">INSTAGRAM</span>
+                      <span className="contact-value">{currentContacts.instagram}</span>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </section>
