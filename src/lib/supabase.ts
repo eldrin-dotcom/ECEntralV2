@@ -19,15 +19,33 @@ export const isSupabaseConfigured = Boolean(
     !supabaseKey.startsWith('sb_secret_')
 );
 
-export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseKey, {
+function createSafeSupabaseClient() {
+  if (!isSupabaseConfigured) return null;
+  try {
+    return createClient(supabaseUrl, supabaseKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
       },
-    })
-  : null;
+    });
+  } catch (err) {
+    console.warn('[Supabase] Primary client init failed; retrying without persistent storage:', err);
+    try {
+      return createClient(supabaseUrl, supabaseKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+        },
+      });
+    } catch {
+      return null;
+    }
+  }
+}
+
+export const supabase = createSafeSupabaseClient();
 
 /**
  * Sign in an authorized officer using Supabase Email + Password authentication.

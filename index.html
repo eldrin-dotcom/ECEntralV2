@@ -14,6 +14,45 @@
   </head>
   <body style="background-color: #041566; color: #ffffff;">
     <div id="root"></div>
+    <script>
+      (function () {
+        var errors = [];
+        function showBootDiagnostic(reason) {
+          if (window.__ECENTRAL_MOUNTED__) return;
+          var root = document.getElementById('root');
+          if (!root || root.childNodes.length > 0) return;
+          var msg = reason || errors.join(' | ') || 'App script did not finish loading.';
+          root.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;color:#fff;background:#041566;">' +
+              '<div style="max-width:420px;width:100%;background:rgba(10,30,96,0.95);border:1px solid rgba(130,205,255,0.4);border-radius:18px;padding:20px;text-align:center;">' +
+                '<h2 style="margin:0 0 8px;font-size:18px;">ECentral Could Not Start</h2>' +
+                '<p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:#cfe4ff;word-break:break-word;">' +
+                  String(msg).replace(/</g, '&lt;') +
+                '</p>' +
+                '<p style="margin:0 0 14px;font-size:11px;color:#93bce8;word-break:break-word;">' +
+                  String(navigator.userAgent || '').replace(/</g, '&lt;') +
+                '</p>' +
+                '<button onclick="location.reload()" style="padding:10px 20px;border-radius:999px;border:none;background:#4fc3f7;color:#041566;font-weight:700;font-size:14px;cursor:pointer;">Reload Page</button>' +
+              '</div>' +
+            '</div>';
+        }
+        window.addEventListener('error', function (e) {
+          var text = (e && e.message) ? e.message : (e && e.target && e.target.src ? 'Failed to load ' + e.target.src : 'Script error');
+          errors.push(text);
+          showBootDiagnostic(text);
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e && e.reason ? (e.reason.message || String(e.reason)) : 'Promise rejected';
+          errors.push(r);
+          showBootDiagnostic(r);
+        });
+        setTimeout(function () {
+          if (!window.__ECENTRAL_MOUNTED__) {
+            showBootDiagnostic(errors.length ? errors.join(' | ') : 'Timed out waiting for app bundle to initialize. Try reloading or opening in Chrome/Safari.');
+          }
+        }, 4500);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
