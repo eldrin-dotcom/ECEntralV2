@@ -65,9 +65,17 @@
               var baseErr = 'Failed to load script: ' + url;
               errors.push(baseErr);
               if (typeof fetch === 'function') {
-                fetch(url)
+                fetch(url, { cache: 'reload' })
                   .then(function (r) {
-                    showBootDiagnostic(baseErr + '\nFetch check: HTTP ' + r.status + ' (' + (r.headers.get('content-type') || 'unknown') + ')');
+                    var ct = r.headers.get('content-type') || 'unknown';
+                    // If a stale cached index.html requested an old chunk hash (404 or HTML fallback),
+                    // reload once with a cache-buster so mobile picks up the latest deployment automatically.
+                    var alreadyBusted = location.search.indexOf('_v=') !== -1;
+                    if (!alreadyBusted && (r.status === 404 || ct.indexOf('text/html') !== -1)) {
+                      location.replace(location.pathname + '?_v=' + Date.now() + location.hash);
+                      return;
+                    }
+                    showBootDiagnostic(baseErr + '\nFetch check: HTTP ' + r.status + ' (' + ct + ')');
                   })
                   .catch(function (fe) {
                     showBootDiagnostic(baseErr + '\nNetwork/Fetch error: ' + String(fe));
