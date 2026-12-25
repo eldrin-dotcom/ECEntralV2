@@ -5,6 +5,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react()],
   build: {
+    target: ['es2020', 'chrome87', 'safari14', 'firefox78', 'edge88'],
+    cssTarget: ['chrome87', 'safari14', 'firefox78', 'edge88'],
     rolldownOptions: {
       output: {
         codeSplitting: {

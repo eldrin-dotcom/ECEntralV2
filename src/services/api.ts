@@ -42,18 +42,26 @@ function requireSupabase() {
 }
 
 export function setStoredUser(user: AdminUser): void {
-  localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
+  try {
+    localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
+  } catch {
+    // Ignore storage errors in restricted mobile WebViews / private mode
+  }
 }
 
 export function clearStoredSession(): void {
-  localStorage.removeItem('ecentral_admin_session_token');
-  localStorage.removeItem(ADMIN_USER_KEY);
+  try {
+    localStorage.removeItem('ecentral_admin_session_token');
+    localStorage.removeItem(ADMIN_USER_KEY);
+  } catch {
+    // Ignore storage errors in restricted mobile WebViews / private mode
+  }
 }
 
 export function getStoredUser(): AdminUser | null {
-  const raw = localStorage.getItem(ADMIN_USER_KEY);
-  if (!raw) return null;
   try {
+    const raw = localStorage.getItem(ADMIN_USER_KEY);
+    if (!raw) return null;
     return JSON.parse(raw);
   } catch {
     return null;

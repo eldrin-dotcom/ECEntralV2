@@ -179,188 +179,176 @@ export const AboutPage: React.FC<AboutPageProps> = ({
             <span className="about-group-term">{currentOrg.officersTerm}</span>
           </div>
 
-            {execList.length > 0 ? (
-              <div className="about-carousel-container">
-                {/* Left Arrow Button */}
-                <button
-                  type="button"
-                  className="about-nav-arrow left"
-                  onClick={handlePrevOfficers}
-                  title="Previous Officers"
-                  aria-label="Previous Officers"
-                >
-                  <ChevronLeft size={isMobile ? 26 : 34} strokeWidth={1.5} />
-                </button>
-
-                {/* Officers Cards Track */}
-                <div className="about-cards-row">
-                  {visibleOfficers.map((officer, idx) => (
-                    <div key={`${officer.id}-${idx}`} className="about-member-card glass-card">
-                      <div className="member-avatar-box">
-                        <img
-                          src={officer.imageUrl || '/LogoJIECEP.png'}
-                          alt={officer.name}
-                          className="member-avatar-img"
-                          width={68}
-                          height={68}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </div>
-                      <div className="member-info">
-                        <span className="member-name">{officer.name}</span>
-                        <span className="member-role">{officer.position}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Right Arrow Button */}
-                <button
-                  type="button"
-                  className="about-nav-arrow right"
-                  onClick={handleNextOfficers}
-                  title="Next Officers"
-                  aria-label="Next Officers"
-                >
-                  <ChevronRight size={isMobile ? 26 : 34} strokeWidth={1.5} />
-                </button>
-              </div>
-            ) : (
-              <div
-                className="glass-card"
-                style={{
-                  padding: '1.5rem',
-                  textAlign: 'center',
-                  color: 'var(--text-dim)',
-                  fontSize: '0.9rem',
-                  borderRadius: '18px',
-                }}
+          {execList.length > 0 ? (
+            <div className="about-carousel-container">
+              {/* Left Arrow Button */}
+              <button
+                type="button"
+                className="about-nav-arrow left"
+                onClick={handlePrevOfficers}
+                title="Previous Officers"
+                aria-label="Previous Officers"
               >
-                Executive Officer roster for {currentOrg.officersTerm} will be published soon.
+                <ChevronLeft size={isMobile ? 26 : 34} strokeWidth={1.5} />
+              </button>
+
+              {/* Officers Cards Track */}
+              <div className="about-cards-row">
+                {visibleOfficers.map((officer, idx) => (
+                  <div key={`${officer.id}-${idx}`} className="about-member-card glass-card">
+                    <div className="member-avatar-box">
+                      <img
+                        src={officer.imageUrl || '/LogoJIECEP.png'}
+                        alt={officer.name}
+                        className="member-avatar-img"
+                        width={68}
+                        height={68}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <div className="member-info">
+                      <span className="member-name">{officer.name}</span>
+                      <span className="member-role">{officer.position}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            )}
+
+              {/* Right Arrow Button */}
+              <button
+                type="button"
+                className="about-nav-arrow right"
+                onClick={handleNextOfficers}
+                title="Next Officers"
+                aria-label="Next Officers"
+              >
+                <ChevronRight size={isMobile ? 26 : 34} strokeWidth={1.5} />
+              </button>
+            </div>
+          ) : (
+            <div
+              className="glass-card"
+              style={{
+                padding: '1.5rem',
+                textAlign: 'center',
+                color: 'var(--text-dim)',
+                fontSize: '0.9rem',
+                borderRadius: '18px',
+              }}
+            >
+              Executive Officer roster for {currentOrg.officersTerm} will be published soon.
+            </div>
+          )}
+        </div>
+
+        {/* IC Unit Committee Carousel */}
+        <div className="about-group-module">
+          <div className="about-group-header">
+            <h2 className="about-group-title">IC UNIT COMMITTEE</h2>
+            <span className="about-group-term">{currentOrg.committeeTerm}</span>
           </div>
 
-          {/* IC Unit Committee Carousel */}
-          <div className="about-group-module">
-            <div className="about-group-header">
-              <h2 className="about-group-title">IC UNIT COMMITTEE</h2>
-              <span className="about-group-term">{currentOrg.committeeTerm}</span>
-            </div>
-
-            {commList.length > 0 ? (
-              <div className="about-carousel-container">
-                {/* Left Arrow Button */}
-                <button
-                  type="button"
-                  className="about-nav-arrow left"
-                  onClick={handlePrevCommittee}
-                  title="Previous Committee"
-                  aria-label="Previous Committee"
-                >
-                  <ChevronLeft size={isMobile ? 26 : 34} strokeWidth={1.5} />
-                </button>
-
-                {/* Committee Cards Track */}
-                <div className="about-cards-row">
-                  {visibleCommittee.map((member, idx) => (
-                    <div key={`${member.id}-${idx}`} className="about-member-card glass-card">
-                      <div className="member-avatar-box">
-                        <img
-                          src={member.imageUrl || '/LogoJIECEP.png'}
-                          alt={member.name}
-                          className="member-avatar-img"
-                          width={68}
-                          height={68}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </div>
-                      <div className="member-info">
-                        <span className="member-name">{member.name}</span>
-                        <span className="member-role">{(member as any).committeeName || (member as any).committee || 'Committee'}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Right Arrow Button */}
-                <button
-                  type="button"
-                  className="about-nav-arrow right"
-                  onClick={handleNextCommittee}
-                  title="Next Committee"
-                  aria-label="Next Committee"
-                >
-                  <ChevronRight size={isMobile ? 26 : 34} strokeWidth={1.5} />
-                </button>
-              </div>
-            ) : (
-              <div
-                className="glass-card"
-                style={{
-                  padding: '1.5rem',
-                  textAlign: 'center',
-                  color: 'var(--text-dim)',
-                  fontSize: '0.9rem',
-                  borderRadius: '18px',
-                }}
+          {commList.length > 0 ? (
+            <div className="about-carousel-container">
+              {/* Left Arrow Button */}
+              <button
+                type="button"
+                className="about-nav-arrow left"
+                onClick={handlePrevCommittee}
+                title="Previous Committee"
+                aria-label="Previous Committee"
               >
-                Committee roster for {currentOrg.committeeTerm} will be published soon.
+                <ChevronLeft size={isMobile ? 26 : 34} strokeWidth={1.5} />
+              </button>
+
+              {/* Committee Cards Track */}
+              <div className="about-cards-row">
+                {visibleCommittee.map((member, idx) => (
+                  <div key={`${member.id}-${idx}`} className="about-member-card glass-card">
+                    <div className="member-avatar-box">
+                      <img
+                        src={member.imageUrl || '/LogoJIECEP.png'}
+                        alt={member.name}
+                        className="member-avatar-img"
+                        width={68}
+                        height={68}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <div className="member-info">
+                      <span className="member-name">{member.name}</span>
+                      <span className="member-role">{(member as any).committeeName || (member as any).committee || 'Committee'}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            )}
+
+              {/* Right Arrow Button */}
+              <button
+                type="button"
+                className="about-nav-arrow right"
+                onClick={handleNextCommittee}
+                title="Next Committee"
+                aria-label="Next Committee"
+              >
+                <ChevronRight size={isMobile ? 26 : 34} strokeWidth={1.5} />
+              </button>
+            </div>
+          ) : (
+            <div
+              className="glass-card"
+              style={{
+                padding: '1.5rem',
+                textAlign: 'center',
+                color: 'var(--text-dim)',
+                fontSize: '0.9rem',
+                borderRadius: '18px',
+              }}
+            >
+              Committee roster for {currentOrg.committeeTerm} will be published soon.
+            </div>
+          )}
+        </div>
+
+        {/* Contact Us Section */}
+        <div className="about-contact-module">
+          <div className="about-group-header contact-header">
+            <h2 className="about-group-title">CONTACT US</h2>
+            <span className="about-group-term">OFFICIAL PAGE</span>
           </div>
 
-          {/* Contact Us Section */}
-          <div className="about-contact-module">
-            <div className="about-group-header contact-header">
-              <h2 className="about-group-title">CONTACT US</h2>
-              <span className="about-group-term">OFFICIAL PAGE</span>
-            </div>
+          <div className="about-contact-pills">
+            {/* Official Email */}
+            <a
+              href={`mailto:${currentContacts.email}`}
+              className="contact-pill glass-card"
+              title={`Email: ${currentContacts.email}`}
+            >
+              <div className="contact-pill-icon">
+                <Mail size={18} />
+              </div>
+              <div className="contact-pill-text">
+                <span className="contact-label">OFFICIAL EMAIL</span>
+                <span className="contact-value">{currentContacts.email}</span>
+              </div>
+            </a>
 
-            <div className="about-contact-pills">
-              {/* Official Email */}
-              <a
-                href={`mailto:${currentContacts.email}`}
-                className="contact-pill glass-card"
-                title={`Email: ${currentContacts.email}`}
-              >
-                <div className="contact-pill-icon">
-                  <Mail size={18} />
-                </div>
-                <div className="contact-pill-text">
-                  <span className="contact-label">OFFICIAL EMAIL</span>
-                  <span className="contact-value">{currentContacts.email}</span>
-                </div>
-              </a>
-
-              {/* Facebook */}
-              {(() => {
-                const safeFb = sanitizeHttpUrl(currentContacts.facebookUrl);
-                const isConfiguredFb =
-                  Boolean(safeFb) && !/^https?:\/\/(www\.)?facebook\.com\/?$/i.test(safeFb!);
-                if (isConfiguredFb && safeFb) {
-                  return (
-                    <a
-                      href={safeFb}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="contact-pill glass-card"
-                      title="Facebook Official Page"
-                    >
-                      <div className="contact-pill-icon">
-                        <FacebookIcon />
-                      </div>
-                      <div className="contact-pill-text">
-                        <span className="contact-label">FACEBOOK</span>
-                        <span className="contact-value">{currentContacts.facebook}</span>
-                      </div>
-                    </a>
-                  );
-                }
+            {/* Facebook */}
+            {(() => {
+              const safeFb = sanitizeHttpUrl(currentContacts.facebookUrl);
+              const isConfiguredFb =
+                Boolean(safeFb) && !/^https?:\/\/(www\.)?facebook\.com\/?$/i.test(safeFb!);
+              if (isConfiguredFb && safeFb) {
                 return (
-                  <div className="contact-pill glass-card" style={{ cursor: 'default' }}>
+                  <a
+                    href={safeFb}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="contact-pill glass-card"
+                    title="Facebook Official Page"
+                  >
                     <div className="contact-pill-icon">
                       <FacebookIcon />
                     </div>
@@ -368,36 +356,36 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                       <span className="contact-label">FACEBOOK</span>
                       <span className="contact-value">{currentContacts.facebook}</span>
                     </div>
-                  </div>
+                  </a>
                 );
-              })()}
+              }
+              return (
+                <div className="contact-pill glass-card" style={{ cursor: 'default' }}>
+                  <div className="contact-pill-icon">
+                    <FacebookIcon />
+                  </div>
+                  <div className="contact-pill-text">
+                    <span className="contact-label">FACEBOOK</span>
+                    <span className="contact-value">{currentContacts.facebook}</span>
+                  </div>
+                </div>
+              );
+            })()}
 
-              {/* Instagram */}
-              {(() => {
-                const safeIg = sanitizeHttpUrl(currentContacts.instagramUrl);
-                const isConfiguredIg =
-                  Boolean(safeIg) && !/^https?:\/\/(www\.)?instagram\.com\/?$/i.test(safeIg!);
-                if (isConfiguredIg && safeIg) {
-                  return (
-                    <a
-                      href={safeIg}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="contact-pill glass-card"
-                      title="Instagram Official Page"
-                    >
-                      <div className="contact-pill-icon">
-                        <InstagramIcon />
-                      </div>
-                      <div className="contact-pill-text">
-                        <span className="contact-label">INSTAGRAM</span>
-                        <span className="contact-value">{currentContacts.instagram}</span>
-                      </div>
-                    </a>
-                  );
-                }
+            {/* Instagram */}
+            {(() => {
+              const safeIg = sanitizeHttpUrl(currentContacts.instagramUrl);
+              const isConfiguredIg =
+                Boolean(safeIg) && !/^https?:\/\/(www\.)?instagram\.com\/?$/i.test(safeIg!);
+              if (isConfiguredIg && safeIg) {
                 return (
-                  <div className="contact-pill glass-card" style={{ cursor: 'default' }}>
+                  <a
+                    href={safeIg}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="contact-pill glass-card"
+                    title="Instagram Official Page"
+                  >
                     <div className="contact-pill-icon">
                       <InstagramIcon />
                     </div>
@@ -405,12 +393,24 @@ export const AboutPage: React.FC<AboutPageProps> = ({
                       <span className="contact-label">INSTAGRAM</span>
                       <span className="contact-value">{currentContacts.instagram}</span>
                     </div>
-                  </div>
+                  </a>
                 );
-              })()}
-            </div>
+              }
+              return (
+                <div className="contact-pill glass-card" style={{ cursor: 'default' }}>
+                  <div className="contact-pill-icon">
+                    <InstagramIcon />
+                  </div>
+                  <div className="contact-pill-text">
+                    <span className="contact-label">INSTAGRAM</span>
+                    <span className="contact-value">{currentContacts.instagram}</span>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
-        </section>
+        </div>
+      </section>
     </div>
   );
 };

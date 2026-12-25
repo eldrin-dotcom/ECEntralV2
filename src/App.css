@@ -130,6 +130,24 @@ body {
 /* Mobile & Tablet adjustments */
 @media (max-width: 1024px) {
   .main-content {
-    padding: 0.85rem 1.15rem calc(6.5rem + env(safe-area-inset-bottom)) 1.15rem !important;
+    padding: 1rem 2rem calc(6.5rem + env(safe-area-inset-bottom)) 2rem !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .main-content {
+    padding: 0.85rem 1.1rem calc(6.25rem + env(safe-area-inset-bottom)) 1.1rem !important;
+  }
+}
+
+@media (max-width: 479px) {
+  .main-content {
+    padding: 0.7rem 0.85rem calc(6rem + env(safe-area-inset-bottom)) 0.85rem !important;
+  }
+}
+
+@media (max-width: 374px) {
+  .main-content {
+    padding: 0.6rem 0.65rem calc(5.75rem + env(safe-area-inset-bottom)) 0.65rem !important;
   }
 }

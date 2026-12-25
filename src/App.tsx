@@ -71,8 +71,12 @@ const AdminPortal = lazy(() =>
 export const App: React.FC = () => {
   // Theme State: 'dark' (#041566) or 'light' (#1b88c5)
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem('ecentral_theme');
-    return saved === 'light' ? 'light' : 'dark';
+    try {
+      const saved = window.localStorage.getItem('ecentral_theme');
+      return saved === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
   });
 
   // Navigation State with URL Hash Sync
@@ -290,10 +294,15 @@ export const App: React.FC = () => {
     safeSpaceModalMode,
   ]);
 
-  // Sync Theme with DOM
+  // Sync Theme with DOM (guarded for mobile private/in-app browsers)
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('ecentral_theme', theme);
+    document.body.style.backgroundColor = theme === 'light' ? '#1b88c5' : '#041566';
+    try {
+      window.localStorage.setItem('ecentral_theme', theme);
+    } catch {
+      // Ignore storage quota / security errors in restricted mobile WebViews
+    }
   }, [theme]);
 
   const handleToggleTheme = () => {
