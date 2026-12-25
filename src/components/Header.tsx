@@ -10,6 +10,8 @@ interface HeaderProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onNavigateHome?: () => void;
+  siteName?: string;
+  logoUrl?: string;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -20,23 +22,32 @@ export const Header: React.FC<HeaderProps> = ({
   searchQuery,
   onSearchChange,
   onNavigateHome,
+  siteName = 'ECENTRAL',
+  logoUrl,
 }) => {
+  const effectiveLogo =
+    logoUrl && logoUrl.trim() && logoUrl !== '/LogoJIECEP.png'
+      ? logoUrl.trim()
+      : '/JIECEPGraduationCapLogo.png';
+
   return (
     <header className="site-header">
       {/* Brand / Logo */}
-      <div
+      <button
+        type="button"
         className="brand-container"
         onClick={() => {
           onNavigateHome?.();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        aria-label={`${siteName} Home`}
       >
         <img
-          src="/JIECEPGraduationCapLogo.png"
-          alt="ECENTRAL ECentral"
+          src={effectiveLogo}
+          alt={`${siteName} — JIECEP PUP Maragondon Campus`}
           className="brand-logo-img"
         />
-      </div>
+      </button>
 
       {/* Header Actions */}
       <div className="header-actions">

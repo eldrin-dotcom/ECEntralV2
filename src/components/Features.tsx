@@ -67,20 +67,44 @@ export const Features: React.FC<FeaturesProps> = ({
 
         {/* Feature Cards Grid (4 columns on PC, 2-column vertical flow on Mobile) */}
         <div className="features-grid">
-          {displayFeatures.map((item) => (
-            <article
-              key={item.id}
-              className="glass-card feature-card"
-              onClick={() => onSelectFeature?.(item)}
-            >
-              <LandscapeThumbnail imageUrl={item.imageUrl} alt={item.title} />
+          {displayFeatures.map((item) => {
+            const isFB = item.platform === 'facebook' || item.originalUrl?.includes('facebook');
+            const isIG = item.platform === 'instagram' || item.originalUrl?.includes('instagram');
+            const title = item.displayTitle || item.title;
+            const caption = item.caption || item.content;
 
-              <div className="feature-card-content">
-                <h3 className="feature-card-title">{item.title}</h3>
-                <p className="feature-card-text">{item.content}</p>
-              </div>
-            </article>
-          ))}
+            return (
+              <article
+                key={item.id}
+                className="glass-card feature-card"
+                role="button"
+                tabIndex={0}
+                aria-label={`View featured highlight: ${title}`}
+                onClick={() => onSelectFeature?.(item)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectFeature?.(item);
+                  }
+                }}
+              >
+                <div className="feature-thumb-wrap">
+                  <LandscapeThumbnail imageUrl={item.imageUrl} alt={title} />
+                  {(isFB || isIG) && (
+                    <span className={`social-platform-badge feature-platform-tag ${isFB ? 'fb' : 'ig'}`}>
+                      {isFB ? 'Facebook' : 'Instagram'}
+                    </span>
+                  )}
+                </div>
+
+                <div className="feature-card-content">
+                  {item.category && <span className="feature-card-category">{item.category}</span>}
+                  <h3 className="feature-card-title">{title}</h3>
+                  <p className="feature-card-text">{caption}</p>
+                </div>
+              </article>
+            );
+          })}
         </div>
 
         {/* Right Arrow Button (Desktop Only) */}

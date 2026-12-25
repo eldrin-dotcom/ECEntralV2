@@ -1,49 +1,54 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   X,
   MapPin,
   CheckCircle2,
   ShieldCheck,
-  Send,
+  ExternalLink,
+  AlertCircle,
+  RotateCcw,
+  Package,
 } from 'lucide-react';
-import type { EceShareItem } from '../types';
+import type { EceShareItem, DutyOfficer } from '../types';
 
 interface EceShareModalProps {
   item: EceShareItem | null;
   isOpenRequestForm?: boolean;
+  borrowFormUrl?: string;
+  returnFormUrl?: string;
+  dutyOfficer?: DutyOfficer;
   onClose: () => void;
+}
+
+function getConfiguredFormUrl(url?: string): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return null;
+  // Ignore bare unconfigured defaults like https://forms.gle or https://forms.gle/
+  if (/^https?:\/\/(forms\.gle|docs\.google\.com\/forms)\/?$/i.test(trimmed)) return null;
+  return trimmed;
 }
 
 export const EceShareModal: React.FC<EceShareModalProps> = ({
   item,
   isOpenRequestForm = false,
+  borrowFormUrl,
+  returnFormUrl,
+  dutyOfficer,
   onClose,
 }) => {
-  // Borrow form state
-  const [borrowerName, setBorrowerName] = useState('');
-  const [studentNumber, setStudentNumber] = useState('');
-  const [borrowDate, setBorrowDate] = useState('2026-11-14');
-  const [returnDate, setReturnDate] = useState('2026-11-21');
-  const [purpose, setPurpose] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-
   if (!item && !isOpenRequestForm) return null;
 
   const isItemUnavailable = Boolean(item && item.status !== 'available');
+  const activeBorrowUrl = getConfiguredFormUrl(borrowFormUrl);
+  const activeReturnUrl = getConfiguredFormUrl(returnFormUrl);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!borrowerName || !studentNumber) {
-      alert('Please fill in your name and student number.');
-      return;
-    }
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      onClose();
-      alert('Borrowing request successfully submitted! An email confirmation has been logged with the laboratory custodian.');
-    }, 1800);
-  };
+  const statusText =
+    item?.status === 'available'
+      ? 'AVAILABLE FOR BORROWING'
+      : item?.status === 'maintenance'
+      ? 'UNDER MAINTENANCE'
+      : 'CURRENTLY LOANED OUT';
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -58,7 +63,7 @@ export const EceShareModal: React.FC<EceShareModalProps> = ({
         <div className="modal-header">
           <div>
             <span className="announcement-badge">
-              {item ? `${item.category} • ${item.code}` : 'ECE-SHARE OFFICIAL REQUEST FORM'}
+              {item ? `${item.category} • ${item.code}` : 'ECE-SHARE OFFICIAL REQUISITION'}
             </span>
             <h3 id="ece-share-modal-title" className="modal-title" style={{ marginTop: '0.4rem' }}>
               {item ? item.name : 'Equipment & Hardware Borrowing Requisition'}
@@ -74,21 +79,45 @@ export const EceShareModal: React.FC<EceShareModalProps> = ({
           </button>
         </div>
 
-        {/* If Item Detail Mode */}
+        {/* Item Detail Section */}
         {item && (
           <div className="share-item-details-box">
+            {item.imageUrl && (
+              <div style={{ marginBottom: '1rem', borderRadius: '14px', overflow: 'hidden', maxHeight: '220px' }}>
+                <img
+                  src={item.imageUrl}
+                  alt={item.name}
+                  style={{ width: '100%', height: '220px', objectFit: 'cover', display: 'block' }}
+                />
+              </div>
+            )}
+
             <div className="item-status-banner glass-card">
               <div className="status-indicator-group">
                 <span className={`status-dot ${item.status}`} />
-                <span className="status-label">
-                  STATUS: {item.status === 'available' ? 'AVAILABLE FOR BORROWING' : 'CURRENTLY LOANED OUT'}
-                </span>
+                <span className="status-label">STATUS: {statusText}</span>
               </div>
               <div className="location-group">
                 <MapPin size={16} />
-                <span>{item.location || 'ECE Laboratory Room 302'}</span>
+                <span>{item.location || 'ECE Laboratory, PUP Maragondon Campus'}</span>
               </div>
             </div>
+
+            {typeof item.quantity === 'number' && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  fontSize: '0.84rem',
+                  color: 'var(--text-dim)',
+                  marginBottom: '0.6rem',
+                }}
+              >
+                <Package size={15} />
+                <span>Inventory Units Tracked: <strong>{item.quantity}</strong></span>
+              </div>
+            )}
 
             <p className="item-description-text">{item.description}</p>
 
@@ -108,98 +137,106 @@ export const EceShareModal: React.FC<EceShareModalProps> = ({
           </div>
         )}
 
-        {/* Interactive Borrow Form */}
+        {/* Hybrid Google Forms Requisition Workflow */}
         <div className="borrow-form-section">
           <h4 className="form-section-heading">
-            {item ? 'Reserve or Borrow This Item' : 'Student Requisition Details'}
+            {item ? 'How to Borrow This Equipment' : 'Official Google Forms Requisition'}
           </h4>
 
-          <form onSubmit={handleSubmit} className="requisition-form">
-            <div className="form-grid-2">
-              <div className="form-field">
-                <label className="field-label">Student Full Name *</label>
-                <input
-                  type="text"
-                  className="field-input"
-                  placeholder="e.g. Juan D. Dela Cruz"
-                  value={borrowerName}
-                  onChange={(e) => setBorrowerName(e.target.value)}
-                  required
-                />
-              </div>
+          <p style={{ fontSize: '0.9rem', color: 'var(--text-dim)', lineHeight: 1.55, marginBottom: '1rem' }}>
+            {item
+              ? `To request ${item.name} (${item.code}), submit the official JIECEP PUP-MC ECE-Share Google Form and present your PUP Student ID to the laboratory custodian.`
+              : 'Submit equipment borrowing or return logs through the official JIECEP PUP-MC Google Forms below. Responses are automatically logged for laboratory custodian review.'}
+          </p>
 
-              <div className="form-field">
-                <label className="field-label">Student Number *</label>
-                <input
-                  type="text"
-                  className="field-input"
-                  placeholder="e.g. 2023-01452-MN-0"
-                  value={studentNumber}
-                  onChange={(e) => setStudentNumber(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="form-grid-2" style={{ marginTop: '0.8rem' }}>
-              <div className="form-field">
-                <label className="field-label">Borrow Date</label>
-                <input
-                  type="date"
-                  className="field-input"
-                  value={borrowDate}
-                  onChange={(e) => setBorrowDate(e.target.value)}
-                />
-              </div>
-
-              <div className="form-field">
-                <label className="field-label">Expected Return Date</label>
-                <input
-                  type="date"
-                  className="field-input"
-                  value={returnDate}
-                  onChange={(e) => setReturnDate(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="form-field" style={{ marginTop: '0.8rem' }}>
-              <label className="field-label">Subject & Laboratory Purpose *</label>
-              <textarea
-                className="field-textarea"
-                rows={3}
-                placeholder="State course subject (e.g. ECE 211 Lab, Capstone Design) and experiment details..."
-                value={purpose}
-                onChange={(e) => setPurpose(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="form-notice-box glass-card">
-              <ShieldCheck size={18} className="notice-icon" />
+          {dutyOfficer && (
+            <div className="form-notice-box glass-card" style={{ marginBottom: '0.85rem' }}>
+              <MapPin size={18} className="notice-icon" />
               <span>
-                By submitting this form, you agree to maintain the equipment in working condition and adhere to the PUP-MC ECE Laboratory Code of Discipline.
+                <strong>Active Custodian:</strong> {dutyOfficer.name} ({dutyOfficer.hours} •{' '}
+                {dutyOfficer.location})
               </span>
             </div>
+          )}
 
-            <div className="form-actions-row">
-              <button type="button" className="ghost-btn" onClick={onClose}>
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="primary-btn"
-                disabled={submitted || isItemUnavailable}
-              >
-                <Send size={16} />
-                {submitted
-                  ? 'Submitting Requisition...'
-                  : isItemUnavailable
-                  ? 'Item Currently Borrowed'
-                  : 'Submit Borrow Request'}
-              </button>
+          <div className="form-notice-box glass-card" style={{ marginBottom: '1.15rem' }}>
+            <ShieldCheck size={18} className="notice-icon" />
+            <span>
+              Borrowers agree to maintain equipment in working condition and adhere to the JIECEP
+              PUP Maragondon Campus ECE Laboratory Code of Discipline.
+            </span>
+          </div>
+
+          {!activeBorrowUrl && (
+            <div
+              className="form-notice-box glass-card"
+              style={{
+                marginBottom: '1rem',
+                borderColor: 'rgba(255, 193, 7, 0.45)',
+              }}
+            >
+              <AlertCircle size={18} style={{ color: '#FFD54F', flexShrink: 0 }} />
+              <span>
+                The official Borrow Google Form link has not been configured yet in Admin Website
+                Settings. Please coordinate directly with the active laboratory custodian.
+              </span>
             </div>
-          </form>
+          )}
+
+          <div className="form-actions-row" style={{ flexWrap: 'wrap', gap: '0.65rem' }}>
+            <button type="button" className="ghost-btn" onClick={onClose}>
+              Close
+            </button>
+
+            {activeReturnUrl && (
+              <a
+                href={activeReturnUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ghost-btn"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  textDecoration: 'none',
+                }}
+              >
+                <RotateCcw size={15} />
+                <span>Equipment Return Form</span>
+              </a>
+            )}
+
+            {activeBorrowUrl && !isItemUnavailable ? (
+              <a
+                href={activeBorrowUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="primary-btn"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  textDecoration: 'none',
+                }}
+              >
+                <ExternalLink size={16} />
+                <span>Open Borrow Request Form</span>
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="primary-btn"
+                disabled
+                style={{ opacity: 0.6, cursor: 'not-allowed' }}
+              >
+                {isItemUnavailable
+                  ? item?.status === 'maintenance'
+                    ? 'Item Under Maintenance'
+                    : 'Item Currently Borrowed'
+                  : 'Borrow Form Pending Setup'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

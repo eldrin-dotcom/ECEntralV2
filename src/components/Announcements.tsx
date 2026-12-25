@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronUp, ChevronDown } from 'lucide-react';
+import { ChevronUp, ChevronDown, ArrowRight } from 'lucide-react';
 import type { Announcement } from '../types';
 
 interface AnnouncementsProps {
@@ -74,16 +74,39 @@ export const Announcements: React.FC<AnnouncementsProps> = ({
       <div className="announcement-row-pc">
         <div
           className="announcement-pill-pc"
+          role="button"
+          tabIndex={0}
+          aria-label={`Read announcement: ${active.title}`}
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
+          onFocus={() => setIsPaused(true)}
+          onBlur={() => setIsPaused(false)}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           onClick={() => onSelectAnnouncement?.(active)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onSelectAnnouncement?.(active);
+            }
+          }}
         >
           <div className="announcement-content-area">
+            {(active.category || active.date) && (
+              <div className="announcement-meta-row">
+                {active.urgent && <span className="urgent-pill announcement-urgent-tag">URGENT</span>}
+                {active.category && <span className="announcement-meta-cat">{active.category}</span>}
+                {active.category && active.date && <span className="announcement-meta-dot" aria-hidden="true">•</span>}
+                {active.date && <span className="announcement-meta-date">{active.date}</span>}
+              </div>
+            )}
             <h3 className="announcement-title">{active.title}</h3>
-            <p className="announcement-snippet">{active.content}</p>
+            <p className="announcement-snippet">{active.description || active.content}</p>
           </div>
+          <span className="announcement-read-cue" aria-hidden="true">
+            <span className="announcement-read-label">Read</span>
+            <ArrowRight size={16} />
+          </span>
         </div>
 
         {/* Up / Down Navigation Chevrons */}
@@ -92,19 +115,21 @@ export const Announcements: React.FC<AnnouncementsProps> = ({
             type="button"
             className="announcement-arrow-btn"
             onClick={handlePrev}
+            disabled={announcements.length <= 1}
             title="Previous Announcement"
             aria-label="Previous Announcement"
           >
-            <ChevronUp size={32} strokeWidth={1.5} />
+            <ChevronUp size={30} strokeWidth={1.75} />
           </button>
           <button
             type="button"
             className="announcement-arrow-btn"
             onClick={handleNext}
+            disabled={announcements.length <= 1}
             title="Next Announcement"
             aria-label="Next Announcement"
           >
-            <ChevronDown size={32} strokeWidth={1.5} />
+            <ChevronDown size={30} strokeWidth={1.75} />
           </button>
         </div>
       </div>

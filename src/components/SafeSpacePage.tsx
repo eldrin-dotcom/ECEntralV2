@@ -2,13 +2,20 @@ import React from 'react';
 import {
   Sparkles,
 } from 'lucide-react';
-import type { ThemeMode } from '../types';
-import { INITIAL_VENT_MESSAGES } from '../data/safeSpaceData';
+import type { ThemeMode, SafeSpaceCategory, VentSubmission } from '../types';
+import { INITIAL_VENT_MESSAGES, SAFE_SPACE_CHANNELS } from '../data/safeSpaceData';
+import { sanitizeHttpUrl } from '../lib/sanitizeUrl';
 
 interface SafeSpacePageProps {
   theme: ThemeMode;
   onOpenConcernModal: () => void;
   onOpenAnonymousModal: () => void;
+  channels?: SafeSpaceCategory[];
+  vents?: VentSubmission[];
+  discordUrl?: string;
+  safeSpaceFormUrl?: string;
+  nglUrl?: string;
+  facebookUrl?: string;
 }
 
 // Facebook Icon SVG
@@ -69,16 +76,45 @@ export const SafeSpacePage: React.FC<SafeSpacePageProps> = ({
   theme: _theme,
   onOpenConcernModal,
   onOpenAnonymousModal,
+  channels,
+  vents,
+  discordUrl,
+  safeSpaceFormUrl,
+  nglUrl,
+  facebookUrl,
 }) => {
-  const ventList = INITIAL_VENT_MESSAGES;
+  const activeChannels = channels && channels.length > 0 ? channels : SAFE_SPACE_CHANNELS;
+  const activeVents =
+    vents && vents.length > 0
+      ? vents.filter((v) => !v.status || v.status === 'published')
+      : INITIAL_VENT_MESSAGES;
 
-  const handleAction = (type: string) => {
+  const isRealExternalUrl = (url?: string) =>
+    Boolean(url?.trim()) &&
+    /^https?:\/\//i.test(url!.trim()) &&
+    !/^https?:\/\/(forms\.gle|docs\.google\.com\/forms|ngl\.link)\/?$/i.test(url!.trim());
+
+  const handleAction = (type: string, linkUrl?: string) => {
+    if (isRealExternalUrl(linkUrl)) {
+      window.open(linkUrl!.trim(), '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (type === 'google-form') {
+      if (isRealExternalUrl(safeSpaceFormUrl)) {
+        window.open(safeSpaceFormUrl!.trim(), '_blank', 'noopener,noreferrer');
+        return;
+      }
       onOpenConcernModal();
     } else if (type === 'ngl-anonymous') {
+      // Hybrid strategy: open in-app moderated Community Encouragement Wall modal (which also links NGL if configured)
+      if (isRealExternalUrl(nglUrl) && !onOpenAnonymousModal) {
+        window.open(nglUrl!.trim(), '_blank', 'noopener,noreferrer');
+        return;
+      }
       onOpenAnonymousModal();
     } else if (type === 'facebook') {
-      window.open('https://facebook.com', '_blank', 'noopener,noreferrer');
+      const targetFb = isRealExternalUrl(facebookUrl) ? facebookUrl!.trim() : 'https://facebook.com';
+      window.open(targetFb, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -105,65 +141,26 @@ export const SafeSpacePage: React.FC<SafeSpacePageProps> = ({
         <h2 className="channels-section-heading">HOW WOULD YOU LIKE TO BE HEARD?</h2>
 
         <div className="safe-channels-list">
-          {/* Channel 1: GOOGLE FORM */}
-          <div className="safe-channel-card glass-card">
-            <div className="channel-icon-col">
-              <DocumentEditIcon />
+          {activeChannels.map((chan) => (
+            <div key={chan.id} className="safe-channel-card glass-card">
+              <div className="channel-icon-col">
+                {chan.type === 'google-form' && <DocumentEditIcon />}
+                {chan.type === 'ngl-anonymous' && <ChatDotsIcon />}
+                {chan.type === 'facebook' && <FacebookIcon />}
+              </div>
+              <div className="channel-info-col">
+                <h3 className="channel-title">{chan.title}</h3>
+                <p className="channel-desc">{chan.description}</p>
+                <button
+                  type="button"
+                  className="channel-action-btn"
+                  onClick={() => handleAction(chan.type, chan.linkUrl)}
+                >
+                  {chan.actionText}
+                </button>
+              </div>
             </div>
-            <div className="channel-info-col">
-              <h3 className="channel-title">GOOGLE FORM</h3>
-              <p className="channel-desc">
-                Submit a concern or suggestion through a structured form.
-              </p>
-              <button
-                type="button"
-                className="channel-action-btn"
-                onClick={() => handleAction('google-form')}
-              >
-                SUBMIT A CONCERN
-              </button>
-            </div>
-          </div>
-
-          {/* Channel 2: NGL - ANONYMOUS */}
-          <div className="safe-channel-card glass-card">
-            <div className="channel-icon-col">
-              <ChatDotsIcon />
-            </div>
-            <div className="channel-info-col">
-              <h3 className="channel-title">NGL - ANONYMOUS</h3>
-              <p className="channel-desc">
-                Vent out or share your thoughts, anonymously.
-              </p>
-              <button
-                type="button"
-                className="channel-action-btn"
-                onClick={() => handleAction('ngl-anonymous')}
-              >
-                SEND ANONYMOUSLY
-              </button>
-            </div>
-          </div>
-
-          {/* Channel 3: JIECEP FB PAGE */}
-          <div className="safe-channel-card glass-card">
-            <div className="channel-icon-col">
-              <FacebookIcon />
-            </div>
-            <div className="channel-info-col">
-              <h3 className="channel-title">JIECEP FB PAGE</h3>
-              <p className="channel-desc">
-                Reach out directly for follow-ups, inquiries, or assistance.
-              </p>
-              <button
-                type="button"
-                className="channel-action-btn"
-                onClick={() => handleAction('facebook')}
-              >
-                MESSAGE JIECEP
-              </button>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 
@@ -179,17 +176,44 @@ export const SafeSpacePage: React.FC<SafeSpacePageProps> = ({
         </div>
       </div>
 
+      {sanitizeHttpUrl(discordUrl) && (
+        <div style={{ textAlign: 'center', margin: '1rem 0' }}>
+          <a
+            href={sanitizeHttpUrl(discordUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="file-link-pill"
+            style={{ padding: '0.6rem 1.4rem', borderRadius: '9999px', fontSize: '0.88rem' }}
+          >
+            <Sparkles size={16} /> Join the Official Safe SpaECE Discord Lounge
+          </a>
+        </div>
+      )}
+
       {/* ======================================================================
           SUPPORTIVE COMMUNITY WALL (Meaningful UI Enhancement)
           ====================================================================== */}
       <section className="safe-community-wall-section">
-        <div className="community-wall-header">
-          <Sparkles size={20} className="wall-header-icon" />
-          <h3 className="wall-title">Community Encouragement Wall</h3>
+        <div
+          className="community-wall-header"
+          style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <Sparkles size={20} className="wall-header-icon" />
+            <h3 className="wall-title">Community Encouragement Wall</h3>
+          </div>
+          <button
+            type="button"
+            className="channel-action-btn"
+            style={{ padding: '0.45rem 1rem', fontSize: '0.78rem' }}
+            onClick={onOpenAnonymousModal}
+          >
+            + SHARE AN ANONYMOUS NOTE
+          </button>
         </div>
 
         <div className="community-wall-grid">
-          {ventList.map((item) => (
+          {activeVents.map((item) => (
             <div key={item.id} className="wall-card glass-card">
               <div className="wall-card-top">
                 <span className="wall-tag">{item.category}</span>

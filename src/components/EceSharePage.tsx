@@ -4,14 +4,17 @@ import {
   ChevronDown,
   ExternalLink,
 } from 'lucide-react';
-import type { EceShareItem, ThemeMode } from '../types';
+import type { EceShareItem, DutyOfficer, ThemeMode } from '../types';
 import { INITIAL_ECE_SHARE_ITEMS, CURRENT_DUTY_OFFICER } from '../data/eceShareData';
 
 interface EceSharePageProps {
   theme: ThemeMode;
   onSelectItem: (item: EceShareItem) => void;
   onOpenBorrowModal?: () => void;
+  borrowFormUrl?: string;
   searchQuery?: string;
+  items?: EceShareItem[];
+  dutyOfficer?: DutyOfficer;
 }
 
 const CATEGORIES = [
@@ -27,15 +30,35 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
   theme: _theme,
   onSelectItem,
   onOpenBorrowModal,
+  borrowFormUrl,
   searchQuery: initialSearchQuery = '',
+  items,
+  dutyOfficer,
 }) => {
   const [searchTerm, setSearchTerm] = useState(initialSearchQuery);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
 
+  const activeOfficer = dutyOfficer || CURRENT_DUTY_OFFICER;
+  const sourceItems = items && items.length > 0 ? items : INITIAL_ECE_SHARE_ITEMS;
+
+  const handleOpenBorrowForm = () => {
+    const trimmed = borrowFormUrl?.trim();
+    const isConfiguredUrl =
+      Boolean(trimmed) &&
+      /^https?:\/\//i.test(trimmed!) &&
+      !/^https?:\/\/(forms\.gle|docs\.google\.com\/forms)\/?$/i.test(trimmed!);
+
+    if (isConfiguredUrl && trimmed) {
+      window.open(trimmed, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    onOpenBorrowModal?.();
+  };
+
   // Filtered inventory items
   const filteredItems = useMemo(() => {
-    return INITIAL_ECE_SHARE_ITEMS.filter((item) => {
+    return sourceItems.filter((item) => {
       const matchesSearch =
         item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         item.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -44,7 +67,7 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
         selectedCategory === 'ALL' || item.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
-  }, [searchTerm, selectedCategory]);
+  }, [searchTerm, selectedCategory, sourceItems]);
 
   const availableCount = filteredItems.filter((i) => i.status === 'available').length;
 
@@ -72,8 +95,8 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
             <button
               type="button"
               className="google-form-link-pill glass-card"
-              onClick={onOpenBorrowModal}
-              title="Open Official Borrowing Request Form"
+              onClick={handleOpenBorrowForm}
+              title="Open Official Borrowing Request Google Form"
             >
               <span className="form-link-text">REQUEST TO BORROW EQUIPMENT / KIT</span>
               <ExternalLink size={18} className="form-link-icon" />
@@ -137,19 +160,19 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
           <div className="officer-duty-card glass-card">
             <div className="officer-info-row">
               <span className="officer-label">DATE:</span>
-              <span className="officer-val">{CURRENT_DUTY_OFFICER.dutyDate}</span>
+              <span className="officer-val">{activeOfficer.dutyDate}</span>
             </div>
             <div className="officer-info-row">
               <span className="officer-label">OFFICER:</span>
-              <span className="officer-val highlight">{CURRENT_DUTY_OFFICER.name}</span>
+              <span className="officer-val highlight">{activeOfficer.name}</span>
             </div>
             <div className="officer-info-row">
               <span className="officer-label">YEAR LEVEL:</span>
-              <span className="officer-val">{CURRENT_DUTY_OFFICER.yearLevel}</span>
+              <span className="officer-val">{activeOfficer.yearLevel}</span>
             </div>
             <div className="officer-info-row">
               <span className="officer-label">STATION:</span>
-              <span className="officer-val sub">{CURRENT_DUTY_OFFICER.location}</span>
+              <span className="officer-val sub">{activeOfficer.location}</span>
             </div>
           </div>
         </div>
@@ -173,6 +196,12 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
               key={item.id}
               className={`share-item-card glass-card ${item.status}`}
               onClick={() => onSelectItem(item)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectItem(item);
+                }
+              }}
               role="button"
               tabIndex={0}
               aria-label={`View ${item.name}`}
@@ -190,7 +219,11 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
                 {/* Availability Status Badge */}
                 <div className="item-status-row">
                   <span className="status-text">
-                    {item.status === 'available' ? 'AVAILABLE' : 'BORROWED'}
+                    {item.status === 'available'
+                      ? 'AVAILABLE'
+                      : item.status === 'maintenance'
+                      ? 'MAINTENANCE'
+                      : 'BORROWED'}
                   </span>
                   <span className={`status-dot ${item.status}`} />
                 </div>

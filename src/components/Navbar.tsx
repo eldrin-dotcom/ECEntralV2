@@ -7,7 +7,8 @@ import {
   Eye,
   Users,
   HeartHandshake,
-  Settings,
+  Info,
+  Shield,
 } from 'lucide-react';
 import type { NavTabId } from '../types';
 
@@ -70,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'transparence' as NavTabId, label: 'TransparEnCE Report', icon: Eye },
     { id: 'ece-share' as NavTabId, label: 'ECE-Share', icon: Users },
     { id: 'safe-spaece' as NavTabId, label: 'Safe SpaECE', icon: HeartHandshake },
-    { id: 'about' as NavTabId, label: 'About Us', icon: Settings },
+    { id: 'about' as NavTabId, label: 'About Us', icon: Info },
   ];
 
   return (
@@ -86,10 +87,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             className="dock-icon-btn"
             onClick={onToggleDrawer}
-            title="Toggle Menu"
-            aria-label="Toggle Menu"
+            data-tooltip={isDrawerOpen ? 'Close Menu' : 'Expand Menu'}
+            aria-label={isDrawerOpen ? 'Close Menu' : 'Expand Menu'}
+            aria-expanded={isDrawerOpen}
           >
-            <Menu size={26} strokeWidth={2} />
+            <Menu size={24} strokeWidth={2} />
           </button>
 
           {/* Core Tab Icons */}
@@ -105,10 +107,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onSelectTab(item.id);
                   onCloseDrawer();
                 }}
-                title={item.label}
+                data-tooltip={item.label}
                 aria-label={item.label}
+                aria-current={isActive ? 'page' : undefined}
               >
-                <IconComp size={26} strokeWidth={2} />
+                <IconComp size={24} strokeWidth={2} />
               </button>
             );
           })}
@@ -145,6 +148,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            className="drawer-item"
+            style={{ marginTop: 'auto', borderTop: '1px solid var(--glass-border)', paddingTop: '0.85rem' }}
+            onClick={() => {
+              onSelectTab('admin');
+              onCloseDrawer();
+            }}
+          >
+            <Shield size={26} strokeWidth={2} style={{ color: 'var(--accent, #4FC3F7)' }} />
+            <span className="drawer-label" style={{ color: 'var(--text-engineers)' }}>Officer Portal</span>
+          </button>
         </div>
       </nav>
 
@@ -234,6 +250,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                className="mobile-sheet-item"
+                style={{ marginTop: '0.5rem', borderTop: '1px solid var(--glass-border)', paddingTop: '0.75rem' }}
+                onClick={() => {
+                  onSelectTab('admin');
+                  onCloseDrawer();
+                }}
+              >
+                <div className="mobile-sheet-icon">
+                  <Shield size={22} strokeWidth={2} style={{ color: '#4FC3F7' }} />
+                </div>
+                <span className="mobile-sheet-label" style={{ color: 'var(--text-engineers)' }}>
+                  Officer Admin Portal
+                </span>
+              </button>
             </div>
           </div>
         </div>

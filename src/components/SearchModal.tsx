@@ -4,6 +4,7 @@ import type {
   Announcement,
   FeatureItem,
   LessonItem,
+  LibraryFolder,
   TransparencyReportItem,
   EceShareItem,
   NavTabId,
@@ -19,6 +20,9 @@ interface SearchModalProps {
   onSearchChange: (query: string) => void;
   announcements: Announcement[];
   features: FeatureItem[];
+  libraryFolders?: LibraryFolder[];
+  transparencyReports?: TransparencyReportItem[];
+  eceShareItems?: EceShareItem[];
   onSelectAnnouncement: (ann: Announcement) => void;
   onSelectFeature: (feat: FeatureItem) => void;
   onSelectLesson?: (lesson: LessonItem) => void;
@@ -34,6 +38,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   onSearchChange,
   announcements,
   features,
+  libraryFolders = [],
+  transparencyReports = [],
+  eceShareItems = [],
   onSelectAnnouncement,
   onSelectFeature,
   onSelectLesson,
@@ -44,6 +51,55 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   if (!isOpen) return null;
 
   const query = searchQuery.trim().toLowerCase();
+
+  // Map live published Google Drive library files individually so clicking opens that exact file preview
+  const liveLessons: LessonItem[] =
+    libraryFolders.length > 0
+      ? libraryFolders.flatMap((folder): LessonItem[] =>
+          folder.files && folder.files.length > 0
+            ? folder.files.map((file, idx) => ({
+                id: `drive-${folder.id}-${file.id}`,
+                yearLevel: folder.yearLevel,
+                semester: folder.semester,
+                subjectCode: folder.subjectCode || 'ECE',
+                subjectName: folder.subjectName || folder.displayName,
+                lessonNumber: idx + 1,
+                title: file.name.replace(/\.[^/.]+$/, ''),
+                description: folder.description,
+                fileSize: file.sizeFormatted,
+                downloadUrl: file.webContentLink || `https://drive.google.com/uc?export=download&id=${file.id}`,
+                webViewLink: file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`,
+                thumbnailUrl: file.thumbnailLink,
+                driveFileId: file.id,
+                mimeType: file.mimeType,
+                fileType: file.fileExtension,
+                driveLink: folder.originalUrl,
+                driveFolderId: folder.driveFolderId,
+              }))
+            : [
+                {
+                  id: `drive-folder-${folder.id}`,
+                  yearLevel: folder.yearLevel,
+                  semester: folder.semester,
+                  subjectCode: folder.subjectCode || 'ECE',
+                  subjectName: folder.subjectName || folder.displayName,
+                  lessonNumber: 1,
+                  title: folder.displayName,
+                  description: folder.description,
+                  driveLink: folder.originalUrl,
+                  webViewLink: folder.originalUrl,
+                  driveFolderId: folder.driveFolderId,
+                  mimeType: 'application/vnd.google-apps.folder',
+                  fileType: 'folder',
+                },
+              ]
+        )
+      : INITIAL_LESSONS;
+
+  const activeReports =
+    transparencyReports.length > 0 ? transparencyReports : INITIAL_TRANSPARENCY_REPORTS;
+  const activeShareItems =
+    eceShareItems.length > 0 ? eceShareItems : INITIAL_ECE_SHARE_ITEMS;
 
   const filteredAnnouncements = announcements.filter(
     (a) =>
@@ -59,22 +115,23 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       (f.category && f.category.toLowerCase().includes(query))
   );
 
-  const filteredLessons = INITIAL_LESSONS.filter(
+  const filteredLessons = liveLessons.filter(
     (l) =>
       l.title.toLowerCase().includes(query) ||
       l.subjectCode.toLowerCase().includes(query) ||
       l.subjectName.toLowerCase().includes(query) ||
-      (l.description && l.description.toLowerCase().includes(query))
+      (l.description && l.description.toLowerCase().includes(query)) ||
+      (l.driveFiles && l.driveFiles.some((f) => f.name.toLowerCase().includes(query)))
   );
 
-  const filteredReports = INITIAL_TRANSPARENCY_REPORTS.filter(
+  const filteredReports = activeReports.filter(
     (r) =>
       r.title.toLowerCase().includes(query) ||
       r.summary.toLowerCase().includes(query) ||
       r.period.toLowerCase().includes(query)
   );
 
-  const filteredShareItems = INITIAL_ECE_SHARE_ITEMS.filter(
+  const filteredShareItems = activeShareItems.filter(
     (i) =>
       i.name.toLowerCase().includes(query) ||
       i.code.toLowerCase().includes(query) ||
@@ -109,6 +166,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             onChange={(e) => onSearchChange(e.target.value)}
             autoFocus
           />
+          <kbd className="search-kbd-hint" aria-hidden="true">ESC</kbd>
           <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close">
             <X size={20} />
           </button>
@@ -129,8 +187,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 <BookOpen size={15} /> E-Library Lessons ({filteredLessons.length})
               </span>
               {filteredLessons.slice(0, 4).map((lesson) => (
-                <div
+                <button
                   key={lesson.id}
+                  type="button"
                   className="search-result-row glass-card"
                   onClick={() => {
                     onNavigateTab?.('library');
@@ -139,10 +198,10 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   }}
                 >
                   <div className="result-meta">
-                    {lesson.subjectCode} • {lesson.subjectName} (Lesson #{lesson.lessonNumber})
+                    {lesson.subjectCode} • {lesson.subjectName}
                   </div>
                   <div className="result-title">{lesson.title}</div>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -154,8 +213,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 <Users size={15} /> ECE-Share Equipment ({filteredShareItems.length})
               </span>
               {filteredShareItems.slice(0, 4).map((item) => (
-                <div
+                <button
                   key={item.id}
+                  type="button"
                   className="search-result-row glass-card"
                   onClick={() => {
                     onNavigateTab?.('ece-share');
@@ -167,7 +227,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                     {item.category} • {item.code} • Status: {item.status.toUpperCase()}
                   </div>
                   <div className="result-title">{item.name}</div>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -179,8 +239,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 <Eye size={15} /> Transparency Reports ({filteredReports.length})
               </span>
               {filteredReports.slice(0, 4).map((rep) => (
-                <div
+                <button
                   key={rep.id}
+                  type="button"
                   className="search-result-row glass-card"
                   onClick={() => {
                     onNavigateTab?.('transparence');
@@ -192,7 +253,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                     {rep.type === 'financial' ? 'Financial Audit' : 'Accomplishment'} • {rep.period}
                   </div>
                   <div className="result-title">{rep.title}</div>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -204,8 +265,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 <Tag size={15} /> Announcements ({filteredAnnouncements.length})
               </span>
               {filteredAnnouncements.slice(0, 3).map((ann) => (
-                <div
+                <button
                   key={ann.id}
+                  type="button"
                   className="search-result-row glass-card"
                   onClick={() => {
                     onSelectAnnouncement(ann);
@@ -216,7 +278,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                     {ann.category || 'General'} • {ann.date}
                   </div>
                   <div className="result-title">{ann.title}</div>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -228,8 +290,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 <FileText size={15} /> Features ({filteredFeatures.length})
               </span>
               {filteredFeatures.slice(0, 3).map((feat) => (
-                <div
+                <button
                   key={feat.id}
+                  type="button"
                   className="search-result-row glass-card"
                   onClick={() => {
                     onSelectFeature(feat);
@@ -238,7 +301,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                 >
                   <div className="result-meta">{feat.category || 'Feature'}</div>
                   <div className="result-title">{feat.title}</div>
-                </div>
+                </button>
               ))}
             </div>
           )}

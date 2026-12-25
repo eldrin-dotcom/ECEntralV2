@@ -42,7 +42,7 @@ export const INITIAL_FEATURES: FeatureItem[] = [
   {
     id: 'feat-2',
     title: 'JIECEP NATIONAL CONVENTION',
-    content: 'Delegates from PUP Manila Campus represent the university in robotics, communications research, and quiz bowl showdowns.',
+    content: 'Delegates from PUP Maragondon Campus represent the university in robotics, communications research, and quiz bowl showdowns.',
     category: 'Competition',
   },
   {
