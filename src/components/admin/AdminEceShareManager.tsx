@@ -5,12 +5,8 @@ import {
   Minus,
   Search,
   AlertCircle,
-  Clock,
-  MapPin,
-  UserCheck,
   Edit2,
   Trash2,
-  Save,
   X,
   Upload,
   Download,
@@ -22,16 +18,14 @@ import {
   UserPlus,
   Zap,
 } from 'lucide-react';
-import type { EceShareItem, EceShareLoan, DutyOfficer, ItemStatus } from '../../types';
+import type { EceShareItem, EceShareLoan, ItemStatus } from '../../types';
 import type { BulkImportSummary, SubmitBorrowRequestInput } from '../../services/api';
-import { uploadMedia } from '../../lib/supabase';
 import {
   parseEquipmentSpreadsheet,
   exportInventoryToExcel,
   exportInventoryToCsv,
   exportLoansToExcel,
   downloadInventoryTemplate,
-  STANDARD_CATEGORIES,
   type SpreadsheetParseResult,
 } from '../../lib/eceShareSpreadsheet';
 
@@ -39,14 +33,12 @@ interface AdminEceShareManagerProps {
   items: EceShareItem[];
   loans: EceShareLoan[];
   loansTableMissing?: boolean;
-  dutyOfficer: DutyOfficer;
   onCreateItem: (data: Partial<EceShareItem>) => Promise<EceShareItem>;
   onUpdateItem: (id: string, data: Partial<EceShareItem>) => Promise<EceShareItem>;
   onToggleStatus: (id: string, status: ItemStatus) => Promise<EceShareItem>;
   onAdjustStock: (id: string, delta: number) => Promise<EceShareItem>;
   onBulkImport: (rows: Array<Partial<EceShareItem>>) => Promise<BulkImportSummary>;
   onDeleteItem: (id: string) => Promise<void>;
-  onUpdateDutyOfficer: (officer: DutyOfficer) => Promise<DutyOfficer>;
   onApproveLoan: (loanId: string) => Promise<void>;
   onMarkLoanReturned: (loanId: string) => Promise<void>;
   onRejectLoan: (loanId: string) => Promise<void>;
@@ -55,7 +47,6 @@ interface AdminEceShareManagerProps {
   isOpenCreateModal: boolean;
   onOpenCreateModal: () => void;
   onCloseCreateModal: () => void;
-  onSelectItemPreview?: (item: EceShareItem) => void;
 }
 
 function getStockCounts(item: EceShareItem) {
@@ -79,14 +70,12 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
   items,
   loans,
   loansTableMissing = false,
-  dutyOfficer,
   onCreateItem,
   onUpdateItem,
   onToggleStatus,
   onAdjustStock,
   onBulkImport,
   onDeleteItem,
-  onUpdateDutyOfficer,
   onApproveLoan,
   onMarkLoanReturned,
   onRejectLoan,
@@ -95,29 +84,24 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
   isOpenCreateModal,
   onOpenCreateModal,
   onCloseCreateModal,
-  onSelectItemPreview,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'inventory' | 'loans'>('inventory');
   const [loanFilter, setLoanFilter] = useState<'pending' | 'borrowed' | 'history'>('pending');
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | ItemStatus>('ALL');
-  const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [editingItem, setEditingItem] = useState<EceShareItem | null>(null);
   const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
   const [busyLoanId, setBusyLoanId] = useState<string | null>(null);
   const [busyStockId, setBusyStockId] = useState<string | null>(null);
 
-  // Quick-Add Inline Bar State (Zero-modal rapid inventory entry)
+  // Quick-Add Inline Bar State (Code, Name, Qty only)
   const [quickAdd, setQuickAdd] = useState({
     code: '',
     name: '',
-    category: 'Development Boards',
     quantity: 1,
-    location: 'ECE Laboratory',
   });
   const [isQuickAdding, setIsQuickAdding] = useState(false);
 
@@ -140,52 +124,28 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
     purpose: '',
   });
 
-  // Duty Officer Inline Edit State (derived from live prop until edited)
-  const [isEditingDuty, setIsEditingDuty] = useState(false);
-  const [dutyDraft, setDutyDraft] = useState<DutyOfficer | null>(null);
-  const dutyData = dutyDraft ?? dutyOfficer;
-  const setDutyData = (updater: (prev: DutyOfficer) => DutyOfficer) => {
-    setDutyDraft((prev) => updater(prev ?? dutyOfficer));
-  };
-  const [isDutySaving, setIsDutySaving] = useState(false);
-
-  // Full Create/Edit Modal Form State
+  // Simplified Add / Edit Modal Form State (Item Name, Code, Quantity & Status)
   const [formData, setFormData] = useState<{
     name: string;
     code: string;
-    category: string;
-    status: ItemStatus;
-    description: string;
     quantity: number;
     availableQuantity: number;
-    specsText: string;
-    location: string;
-    imageUrl: string;
+    status: ItemStatus;
   }>({
     name: '',
     code: '',
-    category: 'Development Boards',
-    status: 'available',
-    description: '',
     quantity: 1,
     availableQuantity: 1,
-    specsText: '',
-    location: 'Cabinet A - Shelf 1',
-    imageUrl: '',
+    status: 'available',
   });
 
   const resetForm = () => {
     setFormData({
       name: '',
       code: '',
-      category: 'Development Boards',
-      status: 'available',
-      description: '',
       quantity: 1,
       availableQuantity: 1,
-      specsText: '',
-      location: 'Cabinet A - Shelf 1',
-      imageUrl: '',
+      status: 'available',
     });
     setEditingItem(null);
     setActionError(null);
@@ -197,35 +157,11 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
     setFormData({
       name: item.name,
       code: item.code,
-      category: item.category,
-      status: item.status,
-      description: item.description || '',
       quantity: stock.total,
       availableQuantity: stock.available,
-      specsText: (item.specs || []).join('\n'),
-      location: item.location || '',
-      imageUrl: item.imageUrl || '',
+      status: item.status,
     });
     onOpenCreateModal();
-  };
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsUploading(true);
-    try {
-      const { url, error } = await uploadMedia(file, 'eceshare');
-      if (error) {
-        setActionError(error);
-      } else {
-        setFormData((prev) => ({ ...prev, imageUrl: url }));
-      }
-    } catch (err: any) {
-      setActionError(err.message || 'Failed to upload item photo');
-    } finally {
-      setIsUploading(false);
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -238,25 +174,18 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
     setIsSubmitting(true);
     setActionError(null);
 
-    const specs = formData.specsText
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
     const totalQty = Math.max(1, Number(formData.quantity) || 1);
-    const availQty = Math.max(0, Math.min(totalQty, Number(formData.availableQuantity)));
+    const availQty = editingItem
+      ? Math.max(0, Math.min(totalQty, Number(formData.availableQuantity)))
+      : totalQty;
 
     const payload: Partial<EceShareItem> = {
       name: formData.name.trim(),
       code: formData.code.trim().toUpperCase(),
-      category: formData.category,
-      status: formData.status,
-      description: formData.description.trim(),
+      category: editingItem?.category || 'General Equipment',
+      status: editingItem ? formData.status : 'available',
       quantity: totalQty,
       availableQuantity: availQty,
-      specs,
-      location: formData.location.trim(),
-      imageUrl: formData.imageUrl.trim() || undefined,
     };
 
     try {
@@ -278,7 +207,7 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
   const handleQuickAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickAdd.name.trim() || !quickAdd.code.trim()) {
-      setActionError('Quick-Add requires both Asset Code and Equipment Name.');
+      setActionError('Quick-Add requires both Asset Code and Item Name.');
       return;
     }
     setIsQuickAdding(true);
@@ -288,13 +217,12 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
       await onCreateItem({
         code: quickAdd.code.trim().toUpperCase(),
         name: quickAdd.name.trim(),
-        category: quickAdd.category,
+        category: 'General Equipment',
         quantity: qty,
         availableQuantity: qty,
         status: 'available',
-        location: quickAdd.location.trim() || 'ECE Laboratory',
       });
-      setQuickAdd((p) => ({ ...p, code: '', name: '', quantity: 1 }));
+      setQuickAdd({ code: '', name: '', quantity: 1 });
     } catch (err: any) {
       setActionError(err.message || 'Quick-Add failed.');
     } finally {
@@ -334,13 +262,10 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
         importPreview.rows.map((r) => ({
           name: r.name,
           code: r.code,
-          category: r.category,
+          category: r.category || 'General Equipment',
           quantity: r.quantity,
           availableQuantity: r.availableQuantity,
           status: r.status,
-          location: r.location,
-          description: r.description,
-          specs: r.specs,
         }))
       );
       setIsImportModalOpen(false);
@@ -367,10 +292,7 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
   };
 
   // Loan Desk Handlers
-  const handleLoanAction = async (
-    loanId: string,
-    action: () => Promise<void>
-  ) => {
+  const handleLoanAction = async (loanId: string, action: () => Promise<void>) => {
     setBusyLoanId(loanId);
     setActionError(null);
     try {
@@ -447,23 +369,14 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
     }
   };
 
-  const handleSaveDutyOfficer = async () => {
-    setIsDutySaving(true);
-    try {
-      await onUpdateDutyOfficer(dutyData);
-      setDutyDraft(null);
-      setIsEditingDuty(false);
-    } catch (err: any) {
-      setActionError(err.message || 'Failed to update custodian schedule');
-    } finally {
-      setIsDutySaving(false);
-    }
-  };
-
   // Inventory Metrics
   const totalItems = items.length;
-  const availableItems = items.filter((i) => i.status === 'available' && getStockCounts(i).available > 0).length;
-  const borrowedItems = items.filter((i) => i.status === 'borrowed' || (i.status !== 'maintenance' && getStockCounts(i).available === 0)).length;
+  const availableItems = items.filter(
+    (i) => i.status === 'available' && getStockCounts(i).available > 0
+  ).length;
+  const borrowedItems = items.filter(
+    (i) => i.status === 'borrowed' || (i.status !== 'maintenance' && getStockCounts(i).available === 0)
+  ).length;
   const maintenanceItems = items.filter((i) => i.status === 'maintenance').length;
 
   // Loan Metrics
@@ -481,30 +394,17 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
       ? activeLoans
       : historyLoans;
 
-  const categories = useMemo(() => {
-    const set = new Set<string>(STANDARD_CATEGORIES);
-    items.forEach((i) => {
-      if (i.category) set.add(i.category);
-    });
-    return Array.from(set);
-  }, [items]);
-
   // Filtered Inventory List
   const filteredItems = useMemo(() => {
     const q = searchTerm.toLowerCase();
     return items.filter((i) => {
       const matchesSearch =
-        i.name.toLowerCase().includes(q) ||
-        i.code.toLowerCase().includes(q) ||
-        (i.location && i.location.toLowerCase().includes(q)) ||
-        (i.description && i.description.toLowerCase().includes(q));
-
+        !q || i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q);
       if (!matchesSearch) return false;
       if (statusFilter !== 'ALL' && i.status !== statusFilter) return false;
-      if (categoryFilter !== 'ALL' && i.category !== categoryFilter) return false;
       return true;
     });
-  }, [items, searchTerm, statusFilter, categoryFilter]);
+  }, [items, searchTerm, statusFilter]);
 
   return (
     <div className="admin-manager-container">
@@ -515,9 +415,9 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
             <Wrench size={26} />
           </div>
           <div>
-            <h2 className="manager-heading">ECE-Share Inventory & Borrow Desk</h2>
+            <h2 className="manager-heading">ECE-Share Inventory &amp; Borrow Desk</h2>
             <p className="manager-subheading">
-              Auto-synced stock tracking, student borrow/return desk, and 1-click Excel/CSV import & export
+              Manage apparatus name, asset code, live unit stock, student borrows/returns, and Excel/CSV import &amp; export
             </p>
           </div>
         </div>
@@ -578,97 +478,6 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
         </div>
       )}
 
-      {/* Duty Custodian Schedule Banner */}
-      <div className="admin-duty-banner glass-card">
-        <div className="duty-banner-left">
-          <div className="duty-icon-badge">
-            <UserCheck size={24} style={{ color: '#4fc3f7' }} />
-          </div>
-          <div className="duty-info-content">
-            <div className="duty-tag">ACTIVE LABORATORY CUSTODIAN</div>
-            {!isEditingDuty ? (
-              <>
-                <h4 className="duty-officer-name">{dutyData.name}</h4>
-                <div className="duty-meta-row">
-                  <span>
-                    <Clock size={13} /> {dutyData.hours} ({dutyData.dutyDate})
-                  </span>
-                  <span>
-                    <MapPin size={13} /> {dutyData.location}
-                  </span>
-                </div>
-              </>
-            ) : (
-              <div className="duty-edit-grid">
-                <input
-                  type="text"
-                  placeholder="Officer Name"
-                  value={dutyData.name}
-                  onChange={(e) => setDutyData((p) => ({ ...p, name: e.target.value }))}
-                  className="admin-input-compact"
-                />
-                <input
-                  type="text"
-                  placeholder="Role / Title"
-                  value={dutyData.role}
-                  onChange={(e) => setDutyData((p) => ({ ...p, role: e.target.value }))}
-                  className="admin-input-compact"
-                />
-                <input
-                  type="text"
-                  placeholder="Hours (e.g. 8:30 AM - 5:00 PM)"
-                  value={dutyData.hours}
-                  onChange={(e) => setDutyData((p) => ({ ...p, hours: e.target.value }))}
-                  className="admin-input-compact"
-                />
-                <input
-                  type="text"
-                  placeholder="Location (e.g. Room 302, ECE Lab)"
-                  value={dutyData.location}
-                  onChange={(e) => setDutyData((p) => ({ ...p, location: e.target.value }))}
-                  className="admin-input-compact"
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="duty-banner-actions">
-          {!isEditingDuty ? (
-            <button
-              type="button"
-              className="admin-btn admin-btn-secondary"
-              onClick={() => setIsEditingDuty(true)}
-            >
-              <Edit2 size={15} />
-              <span>Update Schedule</span>
-            </button>
-          ) : (
-            <div className="duty-btn-group">
-              <button
-                type="button"
-                className="admin-btn admin-btn-secondary"
-                onClick={() => {
-                  setDutyDraft(null);
-                  setIsEditingDuty(false);
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="admin-btn admin-btn-primary"
-                onClick={handleSaveDutyOfficer}
-                disabled={isDutySaving}
-              >
-                <Save size={15} />
-                <span>{isDutySaving ? 'Saving...' : 'Save Schedule'}</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* Primary Module Tabs: Inventory Catalog vs Borrow & Return Desk */}
       <div className="admin-subtab-bar glass-card">
         <button
@@ -687,7 +496,7 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
           onClick={() => setActiveSubTab('loans')}
         >
           <ClipboardList size={16} />
-          <span>Borrow & Return Desk</span>
+          <span>Borrow &amp; Return Desk</span>
           {pendingLoans.length > 0 && (
             <span className="subtab-pill warn">{pendingLoans.length} Pending</span>
           )}
@@ -728,8 +537,8 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
             </div>
           </div>
 
-          {/* Inline Quick-Add Bar */}
-          <form onSubmit={handleQuickAddSubmit} className="eceshare-quickadd-bar glass-card">
+          {/* Inline Quick-Add Bar (Asset Code, Item Name, Quantity) */}
+          <form onSubmit={handleQuickAddSubmit} className="eceshare-quickadd-bar compact-3 glass-card">
             <div className="quickadd-label">
               <Zap size={15} style={{ color: '#4fc3f7' }} />
               <span>Quick Add:</span>
@@ -744,40 +553,26 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
             />
             <input
               type="text"
-              placeholder="Equipment / Apparatus Name"
+              placeholder="Item Name"
               value={quickAdd.name}
               onChange={(e) => setQuickAdd((p) => ({ ...p, name: e.target.value }))}
               className="admin-input-compact quickadd-name-input"
               required
             />
-            <select
-              value={quickAdd.category}
-              onChange={(e) => setQuickAdd((p) => ({ ...p, category: e.target.value }))}
-              className="admin-input-compact"
-            >
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
             <input
               type="number"
               min={1}
               max={999}
               title="Quantity"
+              placeholder="Qty"
               value={quickAdd.quantity}
               onChange={(e) =>
-                setQuickAdd((p) => ({ ...p, quantity: Math.max(1, parseInt(e.target.value, 10) || 1) }))
+                setQuickAdd((p) => ({
+                  ...p,
+                  quantity: Math.max(1, parseInt(e.target.value, 10) || 1),
+                }))
               }
               className="admin-input-compact quickadd-qty-input"
-            />
-            <input
-              type="text"
-              placeholder="Location"
-              value={quickAdd.location}
-              onChange={(e) => setQuickAdd((p) => ({ ...p, location: e.target.value }))}
-              className="admin-input-compact"
             />
             <button
               type="submit"
@@ -796,7 +591,7 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
               <Search size={18} className="search-icon" />
               <input
                 type="text"
-                placeholder="Search equipment by name, code, or location..."
+                placeholder="Search equipment by item name or asset code..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -806,19 +601,6 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
                 </button>
               )}
             </div>
-
-            <select
-              className="admin-input-compact"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-            >
-              <option value="ALL">All Categories</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
 
             <div className="admin-filter-tabs">
               <button
@@ -867,9 +649,8 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
                     <tr>
                       <th>Availability</th>
                       <th>Asset Code</th>
-                      <th>Apparatus Name & Category</th>
+                      <th>Item Name</th>
                       <th>Live Stock (Avail / Total)</th>
-                      <th>Lab Location</th>
                       <th style={{ textAlign: 'right' }}>Actions</th>
                     </tr>
                   </thead>
@@ -894,10 +675,7 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
                             <span className="code-badge">{item.code}</span>
                           </td>
                           <td>
-                            <div className="table-title-cell">
-                              <span className="table-primary-title">{item.name}</span>
-                              <span className="table-secondary-meta">{item.category}</span>
-                            </div>
+                            <span className="table-primary-title">{item.name}</span>
                           </td>
                           <td>
                             <div className="stock-stepper-cell">
@@ -931,22 +709,7 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
                             </div>
                           </td>
                           <td>
-                            <span className="table-secondary-meta">
-                              <MapPin size={12} /> {item.location || 'ECE Laboratory'}
-                            </span>
-                          </td>
-                          <td>
                             <div className="table-actions-cell">
-                              {onSelectItemPreview && (
-                                <button
-                                  type="button"
-                                  className="action-icon-btn"
-                                  title="Preview Details"
-                                  onClick={() => onSelectItemPreview(item)}
-                                >
-                                  <Wrench size={16} />
-                                </button>
-                              )}
                               <button
                                 type="button"
                                 className="action-icon-btn"
@@ -1210,11 +973,10 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
             </div>
 
             <p className="import-helper-text">
-              Upload your existing JIECEP inventory spreadsheet (<strong>.xlsx</strong> or{' '}
-              <strong>.csv</strong>). Column names like <em>Name / Equipment</em>,{' '}
-              <em>Code / Asset Code</em>, <em>Category</em>, <em>Qty</em>, <em>Available</em>, and{' '}
-              <em>Location</em> are matched automatically. Matching Asset Codes update existing
-              items without duplicating rows.
+              Upload your existing inventory spreadsheet (<strong>.xlsx</strong> or{' '}
+              <strong>.csv</strong>). Columns like <em>Asset Code</em>, <em>Item Name</em>, and{' '}
+              <em>Quantity</em> are matched automatically. Matching Asset Codes update existing
+              items without creating duplicates.
             </p>
 
             <div className="import-template-bar">
@@ -1287,10 +1049,8 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
                       <tr>
                         <th>Asset Code</th>
                         <th>Item Name</th>
-                        <th>Category</th>
                         <th>Avail / Qty</th>
                         <th>Status</th>
-                        <th>Location</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1305,12 +1065,10 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
                             )}
                           </td>
                           <td>{row.name}</td>
-                          <td>{row.category}</td>
                           <td>
                             {row.availableQuantity} / {row.quantity}
                           </td>
                           <td>{row.status}</td>
-                          <td>{row.location}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1554,14 +1312,24 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
         </div>
       )}
 
-      {/* Add / Edit Item Modal */}
+      {/* Simplified Add / Edit Item Modal (Item Name, Asset Code, Quantity) */}
       {isOpenCreateModal && (
-        <div className="admin-modal-backdrop">
-          <div className="admin-modal-box glass-card report-form-modal">
+        <div
+          className="admin-modal-backdrop"
+          onClick={() => {
+            resetForm();
+            onCloseCreateModal();
+          }}
+        >
+          <div
+            className="admin-modal-box glass-card"
+            style={{ maxWidth: 520 }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-header">
               <div className="modal-title-group">
                 <Wrench size={20} style={{ color: '#ffd54f' }} />
-                <h3>{editingItem ? 'Edit Equipment Item' : 'Add New Equipment Item'}</h3>
+                <h3>{editingItem ? 'Edit Equipment Item' : 'Add Equipment Item'}</h3>
               </div>
               <button
                 type="button"
@@ -1583,76 +1351,33 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
             )}
 
             <form onSubmit={handleSubmit} className="admin-form">
-              <div className="form-row-grid-2">
-                <div className="form-group">
-                  <label>Item Name *</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Rigol DS1054Z 50MHz Digital Oscilloscope"
-                    value={formData.name}
-                    onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
-                    className="admin-input"
-                    required
-                  />
-                </div>
+              <div className="form-group">
+                <label>Item Name *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Digital Multimeter"
+                  value={formData.name}
+                  onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
+                  className="admin-input"
+                  required
+                />
+              </div>
 
+              <div className="form-row-grid-2">
                 <div className="form-group">
                   <label>Asset Code *</label>
                   <input
                     type="text"
-                    placeholder="e.g. OSC-RIG-01"
+                    placeholder="e.g. DMM-01"
                     value={formData.code}
                     onChange={(e) => setFormData((p) => ({ ...p, code: e.target.value }))}
                     className="admin-input"
                     required
                   />
                 </div>
-              </div>
-
-              <div className="form-row-grid-2">
-                <div className="form-group">
-                  <label>Category</label>
-                  <select
-                    value={formData.category}
-                    onChange={(e) => setFormData((p) => ({ ...p, category: e.target.value }))}
-                    className="admin-input"
-                  >
-                    {categories.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
 
                 <div className="form-group">
-                  <label>Availability Status</label>
-                  <select
-                    value={formData.status}
-                    onChange={(e) =>
-                      setFormData((p) => ({
-                        ...p,
-                        status: e.target.value as ItemStatus,
-                        availableQuantity:
-                          e.target.value === 'borrowed'
-                            ? 0
-                            : e.target.value === 'available' && p.availableQuantity === 0
-                            ? p.quantity
-                            : p.availableQuantity,
-                      }))
-                    }
-                    className="admin-input"
-                  >
-                    <option value="available">Available for Lending</option>
-                    <option value="borrowed">Currently Borrowed</option>
-                    <option value="maintenance">Under Maintenance</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-row-grid-2">
-                <div className="form-group">
-                  <label>Total Quantity (Units)</label>
+                  <label>Quantity (Units) *</label>
                   <input
                     type="number"
                     min="1"
@@ -1668,89 +1393,65 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
                       }));
                     }}
                     className="admin-input"
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Currently Available Units</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max={formData.quantity}
-                    value={formData.availableQuantity}
-                    onChange={(e) => {
-                      const nextAvail = Math.max(
-                        0,
-                        Math.min(formData.quantity, parseInt(e.target.value, 10) || 0)
-                      );
-                      setFormData((p) => ({
-                        ...p,
-                        availableQuantity: nextAvail,
-                        status:
-                          p.status === 'maintenance'
-                            ? 'maintenance'
-                            : nextAvail > 0
-                            ? 'available'
-                            : 'borrowed',
-                      }));
-                    }}
-                    className="admin-input"
+                    required
                   />
                 </div>
               </div>
 
-              <div className="form-group">
-                <label>Storage Location in Lab</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Cabinet A - Shelf 2 / Bench Station 3"
-                  value={formData.location}
-                  onChange={(e) => setFormData((p) => ({ ...p, location: e.target.value }))}
-                  className="admin-input"
-                />
-              </div>
+              {editingItem && (
+                <div className="form-row-grid-2">
+                  <div className="form-group">
+                    <label>Available Units</label>
+                    <input
+                      type="number"
+                      min="0"
+                      max={formData.quantity}
+                      value={formData.availableQuantity}
+                      onChange={(e) => {
+                        const nextAvail = Math.max(
+                          0,
+                          Math.min(formData.quantity, parseInt(e.target.value, 10) || 0)
+                        );
+                        setFormData((p) => ({
+                          ...p,
+                          availableQuantity: nextAvail,
+                          status:
+                            p.status === 'maintenance'
+                              ? 'maintenance'
+                              : nextAvail > 0
+                              ? 'available'
+                              : 'borrowed',
+                        }));
+                      }}
+                      className="admin-input"
+                    />
+                  </div>
 
-              <div className="form-group">
-                <label>Description & Purpose</label>
-                <textarea
-                  rows={2}
-                  placeholder="Technical description of the apparatus and what experiments it is used for..."
-                  value={formData.description}
-                  onChange={(e) => setFormData((p) => ({ ...p, description: e.target.value }))}
-                  className="admin-textarea"
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Specifications (1 per line)</label>
-                <textarea
-                  rows={3}
-                  placeholder="4 Analog Channels @ 50MHz&#10;1 GSa/s Sample Rate&#10;24 Mpts Memory Depth"
-                  value={formData.specsText}
-                  onChange={(e) => setFormData((p) => ({ ...p, specsText: e.target.value }))}
-                  className="admin-textarea"
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Item Photograph (Optional)</label>
-                <div className="file-upload-box">
-                  <Upload size={20} />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    disabled={isUploading}
-                  />
-                  <span>
-                    {isUploading
-                      ? 'Uploading photo...'
-                      : formData.imageUrl
-                      ? 'Photo Attached (Click to replace)'
-                      : 'Click or drag item photo here'}
-                  </span>
+                  <div className="form-group">
+                    <label>Status</label>
+                    <select
+                      value={formData.status}
+                      onChange={(e) =>
+                        setFormData((p) => ({
+                          ...p,
+                          status: e.target.value as ItemStatus,
+                          availableQuantity:
+                            e.target.value === 'borrowed'
+                              ? 0
+                              : e.target.value === 'available' && p.availableQuantity === 0
+                              ? p.quantity
+                              : p.availableQuantity,
+                        }))
+                      }
+                      className="admin-input"
+                    >
+                      <option value="available">Available</option>
+                      <option value="borrowed">Borrowed</option>
+                      <option value="maintenance">Maintenance</option>
+                    </select>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="modal-actions-footer">
                 <button
@@ -1767,9 +1468,9 @@ export const AdminEceShareManager: React.FC<AdminEceShareManagerProps> = ({
                 <button
                   type="submit"
                   className="admin-btn admin-btn-primary"
-                  disabled={isSubmitting || isUploading}
+                  disabled={isSubmitting}
                 >
-                  {isSubmitting ? 'Saving...' : editingItem ? 'Update Equipment' : 'Add to Inventory'}
+                  {isSubmitting ? 'Saving...' : editingItem ? 'Update Item' : 'Add to Inventory'}
                 </button>
               </div>
             </form>

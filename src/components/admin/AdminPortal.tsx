@@ -32,7 +32,6 @@ import type {
   TransparencyReportItem,
   EceShareItem,
   EceShareLoan,
-  DutyOfficer,
   SafeSpaceCategory,
   VentSubmission,
   OfficerRecord,
@@ -84,8 +83,6 @@ import {
   rejectEceShareLoan,
   createDirectEceShareLoan,
   deleteEceShareLoan,
-  fetchDutyOfficer,
-  updateDutyOfficer,
   fetchSafeSpaceChannels,
   updateSafeSpaceChannel,
   fetchAdminSafeSpaceVents,
@@ -110,7 +107,6 @@ import {
   deleteAdminUser,
   fetchActivityLogs,
 } from '../../services/api';
-import { CURRENT_DUTY_OFFICER } from '../../data/eceShareData';
 import { ABOUT_DATA } from '../../data/aboutData';
 import { AdminAuthView } from './AdminAuthView';
 import { AdminDashboardOverview } from './AdminDashboardOverview';
@@ -170,7 +166,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [eceShareItems, setEceShareItems] = useState<EceShareItem[]>([]);
   const [eceShareLoans, setEceShareLoans] = useState<EceShareLoan[]>([]);
   const [loansTableMissing, setLoansTableMissing] = useState(false);
-  const [dutyOfficer, setDutyOfficer] = useState<DutyOfficer>(CURRENT_DUTY_OFFICER);
   const [safeChannels, setSafeChannels] = useState<SafeSpaceCategory[]>([]);
   const [safeVents, setSafeVents] = useState<VentSubmission[]>([]);
   const [orgInfo, setOrgInfo] = useState<OrgInfoRecord>({
@@ -226,7 +221,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         trans,
         share,
         loansResult,
-        duty,
         chan,
         vents,
         org,
@@ -242,7 +236,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         fetchAdminTransparency(),
         fetchAdminEceShareItems(),
         fetchAdminEceShareLoans().catch(() => ({ loans: [] as EceShareLoan[], tableMissing: true })),
-        fetchDutyOfficer(),
         fetchSafeSpaceChannels(),
         fetchAdminSafeSpaceVents(),
         fetchOrgInfo(),
@@ -270,7 +263,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       setEceShareItems(share);
       setEceShareLoans(loansResult.loans);
       setLoansTableMissing(loansResult.tableMissing);
-      setDutyOfficer(duty);
       setSafeChannels(chan);
       setSafeVents(vents);
       setOrgInfo(org);
@@ -926,7 +918,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               items={eceShareItems}
               loans={eceShareLoans}
               loansTableMissing={loansTableMissing}
-              dutyOfficer={dutyOfficer}
               onCreateItem={async (data) => {
                 const itm = await createEceShareItem(data);
                 await loadAdminData();
@@ -971,13 +962,6 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 await loadAdminData();
                 onContentUpdated?.();
                 showToast('Apparatus removed from inventory.');
-              }}
-              onUpdateDutyOfficer={async (officer) => {
-                const updated = await updateDutyOfficer(officer);
-                await loadAdminData();
-                onContentUpdated?.();
-                showToast('Laboratory custodian schedule updated.');
-                return updated;
               }}
               onApproveLoan={async (loanId) => {
                 await approveEceShareLoan(loanId);

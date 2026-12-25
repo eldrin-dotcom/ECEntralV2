@@ -1,11 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import {
   Search,
-  ChevronDown,
   ClipboardList,
 } from 'lucide-react';
-import type { EceShareItem, DutyOfficer, ThemeMode } from '../types';
-import { CURRENT_DUTY_OFFICER } from '../data/eceShareData';
+import type { EceShareItem, ThemeMode } from '../types';
 
 interface EceSharePageProps {
   theme: ThemeMode;
@@ -14,16 +12,7 @@ interface EceSharePageProps {
   borrowFormUrl?: string;
   searchQuery?: string;
   items?: EceShareItem[];
-  dutyOfficer?: DutyOfficer;
 }
-
-const DEFAULT_CATEGORIES = [
-  'Development Boards',
-  'Test & Measurement',
-  'Tools & Soldering',
-  'Sensors & Lab Kits',
-  'Textbooks & References',
-];
 
 function getItemStock(item: EceShareItem): {
   total: number;
@@ -52,59 +41,37 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
   onOpenBorrowModal,
   searchQuery: initialSearchQuery = '',
   items,
-  dutyOfficer,
 }) => {
   const [searchTerm, setSearchTerm] = useState(initialSearchQuery);
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
 
-  const activeOfficer = dutyOfficer || CURRENT_DUTY_OFFICER;
   const sourceItems = items ?? EMPTY_ITEMS;
 
-  // Include both standard categories and any custom categories imported from Excel
-  const categories = useMemo(() => {
-    const set = new Set<string>(DEFAULT_CATEGORIES);
-    sourceItems.forEach((item) => {
-      if (item.category) set.add(item.category);
-    });
-    return ['ALL', ...Array.from(set)];
-  }, [sourceItems]);
-
-  // Filtered inventory items
+  // Filtered inventory items by name or asset code
   const filteredItems = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return sourceItems.filter((item) => {
-      const matchesSearch =
-        !q ||
+      if (!q) return true;
+      return (
         item.name.toLowerCase().includes(q) ||
-        item.code.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        (item.location && item.location.toLowerCase().includes(q));
-      const matchesCategory =
-        selectedCategory === 'ALL' || item.category === selectedCategory;
-      return matchesSearch && matchesCategory;
+        item.code.toLowerCase().includes(q)
+      );
     });
-  }, [searchTerm, selectedCategory, sourceItems]);
+  }, [searchTerm, sourceItems]);
 
   const availableCount = filteredItems.filter((i) => getItemStock(i).isAvailable).length;
 
   return (
     <div className="ece-share-page-container">
-      {/* ======================================================================
-          TOP BADGE PILL (Matching Mockup ECE-SHARE)
-          ====================================================================== */}
+      {/* Top Badge Pill */}
       <div className="ece-share-header-center">
         <div className="ece-share-top-badge glass-card">
           <h1 className="share-badge-title">ECE-SHARE</h1>
-          <p className="share-badge-sub">Borrow from our live inventory of laboratory apparatus & kits</p>
+          <p className="share-badge-sub">Borrow from our live inventory of laboratory apparatus &amp; kits</p>
         </div>
       </div>
 
-      {/* ======================================================================
-          CONTROLS & OFFICER STATUS SECTION (2-Column Grid on PC, Stacked on Mobile)
-          ====================================================================== */}
+      {/* Centered Requisition & Search Controls */}
       <div className="ece-share-top-grid">
-        {/* Left Column: Borrow Request CTA, Search & Filter */}
         <div className="share-controls-col">
           {/* Borrow Request Action Pill */}
           <div className="share-control-group">
@@ -125,79 +92,17 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
             <input
               type="text"
               className="share-search-input"
-              placeholder="Search items by name, code, or location..."
+              placeholder="Search items by name or asset code..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               aria-label="Search inventory"
             />
             <Search size={18} className="share-search-icon" />
           </div>
-
-          {/* Category Filter Dropdown */}
-          <div className="share-dropdown-wrapper">
-            <button
-              type="button"
-              className="share-category-btn glass-card"
-              onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-              aria-expanded={isCategoryOpen}
-            >
-              <span>FILTER BY CATEGORY ({selectedCategory})</span>
-              <ChevronDown
-                size={18}
-                style={{
-                  transform: isCategoryOpen ? 'rotate(180deg)' : 'none',
-                  transition: 'transform 0.2s ease',
-                }}
-              />
-            </button>
-
-            {isCategoryOpen && (
-              <div className="share-dropdown-menu glass-card">
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    className={`share-dropdown-item ${selectedCategory === cat ? 'active' : ''}`}
-                    onClick={() => {
-                      setSelectedCategory(cat);
-                      setIsCategoryOpen(false);
-                    }}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Column: Available Officer On Duty Card */}
-        <div className="share-officer-col">
-          <label className="share-field-label">AVAILABLE OFFICER</label>
-          <div className="officer-duty-card glass-card">
-            <div className="officer-info-row">
-              <span className="officer-label">DATE:</span>
-              <span className="officer-val">{activeOfficer.dutyDate}</span>
-            </div>
-            <div className="officer-info-row">
-              <span className="officer-label">OFFICER:</span>
-              <span className="officer-val highlight">{activeOfficer.name}</span>
-            </div>
-            <div className="officer-info-row">
-              <span className="officer-label">YEAR LEVEL:</span>
-              <span className="officer-val">{activeOfficer.yearLevel}</span>
-            </div>
-            <div className="officer-info-row">
-              <span className="officer-label">STATION:</span>
-              <span className="officer-val sub">{activeOfficer.location}</span>
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* ======================================================================
-          INVENTORY ITEMS SECTION (Matching Mockup Card Grid)
-          ====================================================================== */}
+      {/* Inventory Items Section */}
       <section className="share-items-section" aria-label="Available Inventory Items">
         <div className="share-items-heading-row">
           <h2 className="share-items-heading">
@@ -205,7 +110,6 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
           </h2>
         </div>
 
-        {/* Item Cards Grid */}
         <div className="share-items-grid">
           {filteredItems.map((item) => {
             const stock = getItemStock(item);
@@ -249,9 +153,6 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
                   {/* Item Code */}
                   <div className="item-card-code">{item.code}</div>
 
-                  {/* Category */}
-                  <div className="item-card-category">{item.category}</div>
-
                   {/* Live Stock & Availability Status Badge */}
                   <div className="item-status-row">
                     <span className="status-text">{statusLabel}</span>
@@ -267,7 +168,7 @@ export const EceSharePage: React.FC<EceSharePageProps> = ({
           <div className="share-empty-state glass-card">
             {sourceItems.length === 0
               ? 'No laboratory apparatus or equipment has been listed in ECE-Share yet.'
-              : 'No equipment or resources found matching your current filter.'}
+              : 'No equipment or resources found matching your search.'}
           </div>
         )}
       </section>

@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import {
   X,
-  MapPin,
   CheckCircle2,
   ShieldCheck,
   ExternalLink,
@@ -10,7 +9,7 @@ import {
   Package,
   Send,
 } from 'lucide-react';
-import type { EceShareItem, DutyOfficer } from '../types';
+import type { EceShareItem } from '../types';
 import { submitEceShareBorrowRequest } from '../services/api';
 
 interface EceShareModalProps {
@@ -19,7 +18,6 @@ interface EceShareModalProps {
   isOpenRequestForm?: boolean;
   borrowFormUrl?: string;
   returnFormUrl?: string;
-  dutyOfficer?: DutyOfficer;
   onClose: () => void;
 }
 
@@ -61,10 +59,8 @@ export const EceShareModal: React.FC<EceShareModalProps> = ({
   isOpenRequestForm = false,
   borrowFormUrl,
   returnFormUrl,
-  dutyOfficer,
   onClose,
 }) => {
-  // Available items when opened directly from the top "Request to Borrow" button
   const selectableItems = useMemo(
     () =>
       allItems.filter((i) => {
@@ -171,7 +167,7 @@ export const EceShareModal: React.FC<EceShareModalProps> = ({
         <div className="modal-header">
           <div>
             <span className="announcement-badge">
-              {item ? `${item.category} • ${item.code}` : 'ECE-SHARE OFFICIAL REQUISITION'}
+              {item ? `ASSET CODE • ${item.code}` : 'ECE-SHARE REQUISITION'}
             </span>
             <h3 id="ece-share-modal-title" className="modal-title" style={{ marginTop: '0.4rem' }}>
               {item ? item.name : 'Borrow Laboratory Equipment / Kit'}
@@ -187,55 +183,21 @@ export const EceShareModal: React.FC<EceShareModalProps> = ({
           </button>
         </div>
 
-        {/* Item Detail Section (when clicking a specific item card) */}
+        {/* Item Availability Summary (Name, Code, Quantity) */}
         {item && (
           <div className="share-item-details-box">
-            {item.imageUrl && (
-              <div style={{ marginBottom: '1rem', borderRadius: '14px', overflow: 'hidden', maxHeight: '220px' }}>
-                <img
-                  src={item.imageUrl}
-                  alt={item.name}
-                  loading="lazy"
-                  decoding="async"
-                  style={{ width: '100%', height: '220px', objectFit: 'cover', display: 'block' }}
-                />
-              </div>
-            )}
-
             <div className="item-status-banner glass-card">
               <div className="status-indicator-group">
                 <span className={`status-dot ${stock.effectiveStatus}`} />
                 <span className="status-label">{statusText}</span>
               </div>
-              <div className="location-group">
-                <MapPin size={16} />
-                <span>{item.location || 'ECE Laboratory, PUP Maragondon Campus'}</span>
+              <div className="share-stock-summary-pill" style={{ marginBottom: 0 }}>
+                <Package size={15} />
+                <span>
+                  <strong>{stock.available}</strong> / <strong>{stock.total}</strong> units available
+                </span>
               </div>
             </div>
-
-            <div className="share-stock-summary-pill">
-              <Package size={15} />
-              <span>
-                Live Stock: <strong>{stock.available}</strong> available out of{' '}
-                <strong>{stock.total}</strong> tracked unit{stock.total > 1 ? 's' : ''}
-              </span>
-            </div>
-
-            {item.description && <p className="item-description-text">{item.description}</p>}
-
-            {item.specs && item.specs.length > 0 && (
-              <div className="item-specs-container">
-                <h4 className="specs-heading">Technical Specifications & Package Items</h4>
-                <ul className="specs-list">
-                  {item.specs.map((spec, idx) => (
-                    <li key={idx} className="spec-item">
-                      <CheckCircle2 size={15} className="spec-check" />
-                      <span>{spec}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         )}
 
@@ -250,13 +212,11 @@ export const EceShareModal: React.FC<EceShareModalProps> = ({
                 <strong>
                   {submittedRecord.quantity}× {submittedRecord.itemName} ({submittedRecord.itemCode})
                 </strong>{' '}
-                has been logged for JIECEP custodian review.
+                has been logged for JIECEP officer review.
               </p>
               <p className="share-success-sub">
-                Please present your <strong>PUP Student ID</strong> to{' '}
-                <strong>{dutyOfficer?.name || 'the active laboratory custodian'}</strong> at{' '}
-                <strong>{dutyOfficer?.location || 'the ECE Laboratory'}</strong> to claim the unit.
-                Inventory availability updates automatically once released.
+                Please present your <strong>PUP Student ID</strong> to a JIECEP PUP-MC officer to
+                claim the unit. Inventory availability updates automatically once released.
               </p>
               <div className="form-actions-row" style={{ marginTop: '1rem' }}>
                 <button type="button" className="primary-btn" onClick={resetAndClose}>
@@ -267,18 +227,8 @@ export const EceShareModal: React.FC<EceShareModalProps> = ({
           ) : (
             <>
               <h4 className="form-section-heading">
-                {item ? 'Submit In-App Borrow Request' : 'Select Equipment & Submit Request'}
+                {item ? 'Submit Borrow Request' : 'Select Equipment & Submit Request'}
               </h4>
-
-              {dutyOfficer && (
-                <div className="form-notice-box glass-card" style={{ marginBottom: '0.9rem' }}>
-                  <MapPin size={18} className="notice-icon" />
-                  <span>
-                    <strong>Active Custodian:</strong> {dutyOfficer.name} ({dutyOfficer.hours} •{' '}
-                    {dutyOfficer.location})
-                  </span>
-                </div>
-              )}
 
               {submitError && (
                 <div
@@ -392,12 +342,12 @@ export const EceShareModal: React.FC<EceShareModalProps> = ({
                   </div>
 
                   <div className="share-form-field">
-                    <label htmlFor="share-purpose">Subject / Experiment Purpose (Optional)</label>
+                    <label htmlFor="share-purpose">Subject / Purpose (Optional)</label>
                     <input
                       id="share-purpose"
                       type="text"
                       className="share-form-input"
-                      placeholder="e.g. ECE 312 Microprocessors Lab Activity 4"
+                      placeholder="e.g. ECE 312 Lab Activity"
                       value={purpose}
                       onChange={(e) => setPurpose(e.target.value)}
                     />
@@ -477,8 +427,8 @@ export const EceShareModal: React.FC<EceShareModalProps> = ({
                       {!activeItem
                         ? 'All laboratory apparatus are currently loaned out or under maintenance. Please check back once units are returned.'
                         : stock.effectiveStatus === 'maintenance'
-                        ? 'This apparatus is currently undergoing calibration or maintenance and cannot be borrowed right now.'
-                        : 'All units of this apparatus are currently borrowed. Availability will automatically update once a borrower returns a unit.'}
+                        ? 'This apparatus is currently under maintenance and cannot be borrowed right now.'
+                        : 'All units of this apparatus are currently borrowed. Availability will automatically update once a unit is returned.'}
                     </span>
                   </div>
 

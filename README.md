@@ -164,15 +164,14 @@ Open the official ECentral website address in any modern web browser (Google Chr
 - **Purpose:** Lets students check live availability of JIECEP laboratory apparatus, kits, and tools and submit borrowing requests online.
 - **What You'll Find:**
   - **Equipment Requisition Button:** Opens the borrowing request form to select any currently available item.
-  - **Search & Category Filter:** Search items by name, asset code, or storage location, and filter by category (such as *Development Boards*, *Test & Measurement*, *Tools & Soldering*, *Sensors & Lab Kits*, and *Textbooks & References*).
-  - **Available Officer Card:** Shows the active laboratory custodian, duty schedule, and station location.
-  - **Live Inventory Cards:** Each card displays the item name, asset code, category, and real-time availability badge (for example, `3 / 5 AVAILABLE`, `0 / 5 BORROWED`, or `MAINTENANCE`).
+  - **Search Bar:** Search items by item name or asset code.
+  - **Live Inventory Cards:** Each card displays the **Item Name**, **Asset Code**, and real-time availability badge (for example, `3 / 5 AVAILABLE`, `0 / 5 BORROWED`, or `MAINTENANCE`).
 - **How to Use It:**
   1. Open **ECE-Share** from the navigation menu.
   2. Browse or search for the apparatus you need and check its live availability status.
-  3. Click an available equipment card to view its storage location, description, live unit count, and technical specifications.
-  4. Fill out the **Submit In-App Borrow Request** form (Full Name, PUP Student Number, optional email/contact, quantity needed, expected return date, and purpose) and click **Submit Borrow Request**.
-  5. Visit the active laboratory custodian with your **PUP Student ID** to claim the apparatus.
+  3. Click an available equipment card to see its live unit count and open the borrow form.
+  4. Fill out the **Submit Borrow Request** form (Full Name, PUP Student Number, optional email/contact, quantity needed, expected return date, and purpose) and click **Submit Borrow Request**.
+  5. Present your **PUP Student ID** to a JIECEP PUP-MC officer to claim the apparatus.
 - **Expected Behavior:**
   - After submitting, a confirmation message confirms your request has been logged for custodian review.
   - Live stock counts on the website update automatically when an officer approves and releases your item, and restore automatically when you return it and the officer marks it returned.
@@ -463,19 +462,16 @@ This section is for authorized **JIECEP PUP-MC officers** who publish announceme
 
 **Path:** `Officer Portal → ECE-Share Equipment`
 
-#### Updating the Active Laboratory Custodian
-- Click **Update Schedule** on the top custodian banner, update the officer name, role, duty hours, and laboratory station, then click **Save Schedule**. The public **Available Officer** card updates immediately.
-
 #### Adding & Updating Equipment (3 Fast Methods)
 1. **Import Existing Excel / CSV Spreadsheet:**
    - Click **Import Excel / CSV** in the top header.
    - Click **Download Blank Template (.xlsx)** if you want a pre-formatted sheet, or upload your existing `.xlsx` / `.csv` inventory file directly.
-   - ECentral automatically detects common column headers (`Code`, `Name`/`Equipment`, `Category`, `Qty`, `Available`, `Status`, `Location`, `Description`, `Specs`), previews the rows, and updates matching **Asset Codes** without creating duplicates.
+   - ECentral automatically detects common column headers (`Asset Code`, `Item Name`, `Quantity`, `Available`, `Status`), previews the rows, and updates matching **Asset Codes** without creating duplicates.
    - Click **Import Items** to save all rows at once.
 2. **Inline Quick-Add Bar:**
-   - Type **Asset Code**, **Equipment Name**, **Category**, **Qty**, and **Location** directly in the Quick Add row above the inventory table and click **Quick Add**.
-3. **Full Equipment Form:**
-   - Click **Add Equipment** (or the edit icon on any row) to enter full descriptions, line-by-line specifications, total/available counts, and an optional item photo.
+   - Type **Asset Code**, **Item Name**, and **Qty** directly in the Quick Add row above the inventory table and click **Quick Add**.
+3. **Add / Edit Equipment Form:**
+   - Click **Add Equipment** (or the edit icon on any row) to enter the **Item Name**, **Asset Code**, and **Quantity** (plus available units and status when editing).
 
 #### Adjusting Stock & Exporting Backups
 - Use the **`-` / `+`** stepper buttons in the **Live Stock** column to adjust available units in one click (status updates automatically between `Available` and `Borrowed`), or select `Maintenance` from the status dropdown when an item is under repair.

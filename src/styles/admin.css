@@ -4380,3 +4380,90 @@
     flex: 1;
   }
 }
+
+
+/* ==========================================================================
+   HIGH-CONTRAST OPAQUE ADMIN MODALS (Fixes overly transparent glass modals)
+   ========================================================================== */
+.admin-modal-backdrop {
+  background: rgba(2, 9, 36, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.admin-modal-backdrop .admin-form-modal,
+.admin-modal-backdrop .admin-modal-box,
+.admin-modal-backdrop .confirm-dialog,
+.admin-modal-backdrop .preview-card-modal {
+  background: #081854 !important;
+  background-image: linear-gradient(180deg, rgba(13, 35, 110, 0.98) 0%, rgba(6, 19, 68, 0.99) 100%) !important;
+  border: 1.5px solid rgba(116, 198, 255, 0.34);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+  color: #FFFFFF;
+}
+
+.admin-modal-backdrop .admin-form-modal .form-input,
+.admin-modal-backdrop .admin-form-modal .form-textarea,
+.admin-modal-backdrop .admin-modal-box .admin-input,
+.admin-modal-backdrop .admin-modal-box .admin-textarea {
+  background: rgba(3, 10, 40, 0.85);
+  border: 1px solid rgba(135, 206, 250, 0.32);
+  color: #FFFFFF;
+}
+
+.admin-modal-backdrop .admin-form-modal select option,
+.admin-modal-backdrop .admin-modal-box select option {
+  background: #081854;
+  color: #FFFFFF;
+}
+
+[data-theme='light'] .admin-modal-backdrop {
+  background: rgba(4, 21, 102, 0.62);
+}
+
+[data-theme='light'] .admin-modal-backdrop .admin-form-modal,
+[data-theme='light'] .admin-modal-backdrop .admin-modal-box,
+[data-theme='light'] .admin-modal-backdrop .confirm-dialog,
+[data-theme='light'] .admin-modal-backdrop .preview-card-modal {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  border: 1.5px solid rgba(4, 21, 102, 0.18);
+  box-shadow: 0 24px 64px rgba(4, 21, 102, 0.28);
+  color: #041566;
+}
+
+[data-theme='light'] .admin-modal-backdrop .admin-form-modal .form-input,
+[data-theme='light'] .admin-modal-backdrop .admin-form-modal .form-textarea,
+[data-theme='light'] .admin-modal-backdrop .admin-modal-box .admin-input,
+[data-theme='light'] .admin-modal-backdrop .admin-modal-box .admin-textarea {
+  background: #F4F8FD;
+  border: 1px solid rgba(4, 21, 102, 0.22);
+  color: #041566;
+}
+
+[data-theme='light'] .admin-modal-backdrop .admin-form-modal select option,
+[data-theme='light'] .admin-modal-backdrop .admin-modal-box select option {
+  background: #FFFFFF;
+  color: #041566;
+}
+
+/* Compact Quick-Add Bar (Code + Name + Qty + Add) */
+.eceshare-quickadd-bar.compact-3 {
+  grid-template-columns: auto minmax(140px, 1fr) minmax(220px, 2.2fr) 92px auto;
+}
+
+@media (max-width: 900px) {
+  .eceshare-quickadd-bar.compact-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .eceshare-quickadd-bar.compact-3 .quickadd-label {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .eceshare-quickadd-bar.compact-3 {
+    grid-template-columns: 1fr;
+  }
+}

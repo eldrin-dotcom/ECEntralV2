@@ -7,7 +7,6 @@ import type {
   LessonItem,
   TransparencyReportItem,
   EceShareItem,
-  DutyOfficer,
   SafeSpaceCategory,
   VentSubmission,
   OfficerRecord,
@@ -21,7 +20,6 @@ import {
   fetchPublicLibraryFolders,
   fetchPublicTransparency,
   fetchPublicEceShareItems,
-  fetchDutyOfficer,
   fetchSafeSpaceChannels,
   fetchSafeSpaceVents,
   fetchOrgInfo,
@@ -148,7 +146,6 @@ export const App: React.FC = () => {
   const [libraryFolders, setLibraryFolders] = useState<LibraryFolder[]>([]);
   const [transparencyReports, setTransparencyReports] = useState<TransparencyReportItem[]>([]);
   const [eceShareItems, setEceShareItems] = useState<EceShareItem[]>([]);
-  const [dutyOfficer, setDutyOfficer] = useState<DutyOfficer | undefined>();
   const [safeChannels, setSafeChannels] = useState<SafeSpaceCategory[]>([]);
   const [safeVents, setSafeVents] = useState<VentSubmission[]>([]);
   const [orgInfo, setOrgInfo] = useState<OrgInfoRecord | undefined>();
@@ -193,12 +190,8 @@ export const App: React.FC = () => {
         const liveTransparency = await fetchPublicTransparency();
         if (liveTransparency) setTransparencyReports(liveTransparency);
       } else if (tab === 'ece-share') {
-        const [liveEceShare, liveDuty] = await Promise.all([
-          fetchPublicEceShareItems(),
-          fetchDutyOfficer(),
-        ]);
+        const liveEceShare = await fetchPublicEceShareItems();
         if (liveEceShare) setEceShareItems(liveEceShare);
-        if (liveDuty) setDutyOfficer(liveDuty);
       } else if (tab === 'safe-spaece') {
         const [liveChannels, liveVents] = await Promise.all([
           fetchSafeSpaceChannels(),
@@ -432,7 +425,6 @@ export const App: React.FC = () => {
                 borrowFormUrl={siteSettings?.borrowFormUrl}
                 searchQuery={searchQuery}
                 items={eceShareItems}
-                dutyOfficer={dutyOfficer}
               />
             )}
 
@@ -493,7 +485,6 @@ export const App: React.FC = () => {
             isOpenRequestForm={isBorrowModalOpen}
             borrowFormUrl={siteSettings?.borrowFormUrl}
             returnFormUrl={siteSettings?.returnFormUrl}
-            dutyOfficer={dutyOfficer}
             onClose={() => {
               setSelectedEceShareItem(null);
               setIsBorrowModalOpen(false);
